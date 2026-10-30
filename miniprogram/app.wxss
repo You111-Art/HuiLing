@@ -1,0 +1,29 @@
+/**app.wxss**/
+.container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 200rpx 0;
+  box-sizing: border-box;
+}
+
+/* 全局隐藏调试浮动元素 */
+.vconsole, .vConsole,
+[class*="debug"], [class*="Debug"], [class*="DEBUG"],
+[class*="float"], [class*="Float"], [class*="FLOAT"],
+[class*="dev"], [class*="Dev"], [class*="DEV"],
+.floating-debug, .debug-float, .dev-float,
+.floating-notification, .debug-notification,
+.debug-panel, .dev-panel, .floating-panel,
+.debug-info, .dev-info, .floating-info {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  z-index: -1 !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  left: -9999px !important;
+  top: -9999px !important;
+} 

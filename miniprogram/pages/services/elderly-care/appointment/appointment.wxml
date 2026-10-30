@@ -1,0 +1,124 @@
+<!-- appointment.wxml -->
+<view class="page">
+
+  <!-- 页面内容区域 -->
+  <view class="page-container">
+    <scroll-view scroll-y="{{true}}" class="content" enhanced="{{true}}" show-scrollbar="{{false}}" bounces="{{true}}">
+      <!-- 预约表单 -->
+      <view class="form-container">
+        
+
+        <!-- 服务信息 -->
+        <view class="form-section">
+          <view class="section-title">服务信息</view>
+          
+          <view class="form-item">
+            <view class="form-label">服务类型</view>
+            <picker bindchange="bindServiceTypeChange" value="{{serviceTypeIndex}}" range="{{serviceTypes}}">
+              <view class="picker {{serviceTypeIndex === -1 ? 'placeholder' : ''}}">
+                {{serviceTypeIndex === -1 ? '请选择服务类型' : serviceTypes[serviceTypeIndex]}}
+              </view>
+            </picker>
+          </view>
+
+          <view class="form-item">
+            <view class="form-label">服务机构</view>
+            <picker bindchange="bindInstitutionChange" value="{{institutionIndex}}" range="{{institutions}}" range-key="name">
+              <view class="picker {{institutionIndex === -1 ? 'placeholder' : ''}}">
+                {{institutionIndex === -1 ? '请选择服务机构' : institutions[institutionIndex].name}}
+              </view>
+            </picker>
+          </view>
+
+          <view class="form-item">
+            <view class="form-label">预约日期</view>
+            <picker mode="date" value="{{date}}" start="{{startDate}}" end="{{endDate}}" bindchange="bindDateChange">
+              <view class="picker {{!date ? 'placeholder' : ''}}">
+                {{date ? date : '请选择预约日期'}}
+              </view>
+            </picker>
+          </view>
+
+          <view class="form-item">
+            <view class="form-label">预约时间</view>
+            <picker mode="time" value="{{time}}" start="08:00" end="18:00" bindchange="bindTimeChange">
+              <view class="picker {{!time ? 'placeholder' : ''}}">
+                {{time ? time : '请选择预约时间'}}
+              </view>
+            </picker>
+          </view>
+        </view>
+
+        <!-- 申请人信息 -->
+        <view class="form-section">
+          <view class="section-title">申请人信息</view>
+          
+          <view class="form-item">
+            <view class="form-label">姓名</view>
+            <input class="form-input" placeholder="请输入申请人姓名" value="{{name}}" bindinput="inputName" />
+          </view>
+
+          <view class="form-item">
+            <view class="form-label">联系电话</view>
+            <input class="form-input" type="number" placeholder="请输入联系电话" value="{{phone}}" bindinput="inputPhone" />
+          </view>
+
+          <view class="form-item">
+            <view class="form-label">家庭住址</view>
+            <input class="form-input" placeholder="请输入家庭住址" value="{{address}}" bindinput="inputAddress" />
+          </view>
+        </view>
+
+        <!-- 老人信息 -->
+        <view class="form-section">
+          <view class="section-title">老人信息</view>
+          
+          <view class="form-item">
+            <view class="form-label">老人姓名</view>
+            <input class="form-input" placeholder="请输入老人姓名" value="{{elderName}}" bindinput="inputElderName" />
+          </view>
+
+          <view class="form-item">
+            <view class="form-label">老人年龄</view>
+            <input class="form-input" type="number" placeholder="请输入老人年龄" value="{{elderAge}}" bindinput="inputElderAge" />
+          </view>
+
+          <view class="form-item">
+            <view class="form-label">老人性别</view>
+            <radio-group class="radio-group" bindchange="radioGenderChange">
+              <label class="radio">
+                <radio value="male" checked="{{gender === 'male'}}" />男
+              </label>
+              <label class="radio">
+                <radio value="female" checked="{{gender === 'female'}}" />女
+              </label>
+            </radio-group>
+          </view>
+
+          <view class="form-item">
+            <view class="form-label">健康状况</view>
+            <picker bindchange="bindHealthStatusChange" value="{{healthStatusIndex}}" range="{{healthStatus}}">
+              <view class="picker {{healthStatusIndex === -1 ? 'placeholder' : ''}}">
+                {{healthStatusIndex === -1 ? '请选择健康状况' : healthStatus[healthStatusIndex]}}
+              </view>
+            </picker>
+          </view>
+        </view>
+
+        <!-- 备注信息 -->
+        <view class="form-section">
+          <view class="section-title">备注信息</view>
+          <view class="form-item input-item">
+            <input class="form-input" placeholder="请输入备注信息（选填）" value="{{remark}}" bindinput="inputRemark" maxlength="200" />
+            <view class="input-counter">{{remarkLength}}/200</view>
+          </view>
+        </view>
+
+        <!-- 提交按钮 -->
+        <view class="form-actions">
+          <button class="submit-btn" bindtap="submitAppointment">提交预约</button>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>

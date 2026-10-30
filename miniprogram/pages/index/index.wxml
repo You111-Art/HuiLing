@@ -1,0 +1,178 @@
+<!--index.wxml-->
+<view class="page">
+  <!-- 顶部背景轮播区域 -->
+  <view class="hero-section">
+    <!-- 轮播图 -->
+    <swiper class="hero-swiper" 
+            indicator-dots="true" 
+            autoplay="true" 
+            interval="4000" 
+            duration="800"
+            circular="true"
+            bindchange="onCarouselChange"
+            touchable="true"
+            skip-hidden-item-layout="true">
+      <swiper-item wx:for="{{carouselImages}}" wx:key="id" class="swiper-item">
+        <image class="carousel-image" 
+               src="{{item.url}}" 
+               mode="aspectFill" 
+               lazy-load="true"
+               bindtap="onCarouselTap"
+               data-index="{{index}}"></image>
+        <view class="carousel-overlay"></view>
+      </swiper-item>
+    </swiper>
+    
+    <!-- 状态栏占位 -->
+    <view class="status-bar"></view>
+    
+    <!-- 搜索栏 -->
+    <view class="search-container">
+      <view class="search-bar" style="width: 397rpx; display: flex; box-sizing: border-box; position: relative; left: 110rpx; top: -95rpx">
+        <image class="search-icon" src="/images/research.png" mode="aspectFit"></image>
+          <input class="search-input" 
+               placeholder="输入搜索关键字" 
+               value="{{searchKeyword}}" 
+               bindinput="onSearchInput"
+               bindconfirm="onSearchConfirm"
+               confirm-type="search"
+               placeholder-style="color: #fff; font-size: 28rpx; text-align: center;" />
+      </view>
+      <view class="scan-btn" bindtap="onScanTap">
+        <image class="scan-icon" src="/images/scan.png" mode="aspectFit" style="position: relative; left: -414rpx; top: -95rpx"></image>
+      </view>
+    </view>
+  </view>
+
+  <!-- 搜索结果区域 -->
+  <view class="search-results" wx:if="{{showSearchResults}}">
+    <view class="search-results-header">
+      <text class="search-results-title">搜索结果 ({{searchResults.length}})</text>
+      <view class="search-close-btn" bindtap="onCloseSearch">✕</view>
+    </view>
+    <scroll-view class="search-results-list" scroll-y="true">
+      <view class="search-result-item" 
+            wx:for="{{searchResults}}" 
+            wx:key="id" 
+            bindtap="onSearchResultTap" 
+            data-item="{{item}}">
+        <image class="search-result-icon" src="{{item.icon}}" mode="aspectFit"></image>
+        <view class="search-result-content">
+          <text class="search-result-name">{{item.name}}</text>
+          <text class="search-result-desc">{{item.desc}}</text>
+        </view>
+        <text class="search-result-arrow">></text>
+      </view>
+      <view class="search-no-result" wx:if="{{searchResults.length === 0 && searchKeyword}}">
+        <text class="no-result-text">未找到相关服务</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 主要内容区域 -->
+  <scroll-view class="content-scroll" scroll-y="true" enhanced="true" show-scrollbar="false" 
+               bindscrolltolower="onScrollToLower" bindrefresherrefresh="onPullDownRefresh" 
+               refresher-enabled="true" refresher-triggered="{{refresherTriggered}}"
+               wx:if="{{!showSearchResults}}">
+    
+    <!-- 快捷服务网格 -->
+    <view class="quick-services-grid" style="position: relative; left: 0rpx; top: 70rpx">
+      <!-- 第一行 -->
+      <view class="service-row">
+        <view class="service-item" bindtap="onServiceTap" data-type="bus">
+          <view class="service-icon-wrapper bus-icon">
+            <image class="service-icon" src="/images/bus-realtime.png" mode="aspectFit"></image>
+          </view>
+          <text class="service-text">实时公交</text>
+        </view>
+        <view class="service-item" bindtap="onServiceTap" data-type="navigation">
+          <view class="service-icon-wrapper navigation-icon">
+            <image class="service-icon" src="/images/navigation.png" mode="aspectFit"></image>
+          </view>
+          <text class="service-text">出行导航</text>
+        </view>
+        <view class="service-item" bindtap="onServiceTap" data-type="express">
+          <view class="service-icon-wrapper express-icon">
+            <image class="service-icon" src="/images/express.png" mode="aspectFit"></image>
+          </view>
+          <text class="service-text">菜鸟速递</text>
+        </view>
+        <view class="service-item" bindtap="onServiceTap" data-type="traffic12123">
+          <view class="service-icon-wrapper traffic12123-icon">
+            <image class="service-icon" src="/images/traffic-12123.png" mode="aspectFit"></image>
+          </view>
+          <text class="service-text">交管12123</text>
+        </view>
+      </view>
+      
+      <!-- 第二行 -->
+      <view class="service-row">
+        <view class="service-item" bindtap="onServiceTap" data-type="recruitment">
+          <view class="service-icon-wrapper recruitment-icon">
+            <image class="service-icon" src="/images/recruitment.png" mode="aspectFit"></image>
+          </view>
+          <text class="service-text">招聘服务</text>
+        </view>
+        <view class="service-item" bindtap="onServiceTap" data-type="town-culture">
+          <view class="service-icon-wrapper town-culture-icon">
+            <image class="service-icon" src="/images/township.png" mode="aspectFit"></image>
+          </view>
+          <text class="service-text">乡镇风采</text>
+        </view>
+        <view class="service-item" bindtap="onServiceTap" data-type="anti-fraud">
+          <view class="service-icon-wrapper anti-fraud-icon">
+            <image class="service-icon" src="/images/anti-fraud.png" mode="aspectFit"></image>
+          </view>
+          <text class="service-text">反诈宣传</text>
+        </view>
+        <view class="service-item" bindtap="onServiceTap" data-type="gansu-app">
+          <view class="service-icon-wrapper gansu-app-icon">
+            <image class="service-icon" src="/images/daily-affairs.png" mode="aspectFit"></image>
+          </view>
+          <text class="service-text">甘快办</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 公告横幅 -->
+    <view class="announcement-banner" bindtap="onAnnouncementTap" style="position: relative; left: 0rpx; top: 74rpx">
+      <view class="announcement-content">
+        <view class="announcement-title">凤城人力资源有限责任公司</view>
+        <view class="announcement-subtitle">公开招聘工作人员报名入口</view>
+        <view class="announcement-time">报名时间：2025年10月10日9:00至2025年10月18日17:00</view>
+      </view>
+    </view>
+
+    <!-- 便民服务区域 -->
+    <view class="convenience-section" style="position: relative; left: 0rpx; top: 85rpx">
+      <view class="section-title">便民服务</view>
+      <view class="convenience-grid">
+        <view class="convenience-item" bindtap="onConvenienceService" data-type="children-vaccine">
+          <view class="convenience-icon-wrapper children-vaccine-icon">
+            <image class="convenience-icon" src="/images/children-vaccine.png" mode="aspectFit"></image>
+          </view>
+          <text class="convenience-text">儿童帮扶</text>
+        </view>
+        <view class="convenience-item" bindtap="onConvenienceService" data-type="elderly-care">
+          <view class="convenience-icon-wrapper elderly-care-icon">
+            <image class="convenience-icon" src="/images/elderly-care.png" mode="aspectFit"></image>
+          </view>
+          <text class="convenience-text">养老服务</text>
+        </view>
+        <view class="convenience-item" bindtap="onConvenienceService" data-type="housekeeping">
+          <view class="convenience-icon-wrapper housekeeping-icon">
+            <image class="convenience-icon" src="/images/housekeeping.png" mode="aspectFit"></image>
+          </view>
+          <text class="convenience-text">家政服务</text>
+        </view>
+        <view class="convenience-item" bindtap="onConvenienceService" data-type="legal">
+          <view class="convenience-icon-wrapper legal-icon">
+            <image class="convenience-icon" src="/images/legal.png" mode="aspectFit"></image>
+          </view>
+          <text class="convenience-text">法律咨询</text>
+        </view>
+      </view>
+    </view>
+
+  </scroll-view>
+</view>

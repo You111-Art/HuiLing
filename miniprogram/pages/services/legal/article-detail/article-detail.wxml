@@ -1,0 +1,57 @@
+<!--article-detail.wxml-->
+<view class="page">
+  <!-- 自定义导航栏 -->
+  <navigation-bar title="法律知识详情" show-back="true"></navigation-bar>
+  
+  <!-- 文章内容 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <!-- 文章头部 -->
+    <view class="article-header">
+      <view class="article-category">{{article.category}}</view>
+      <view class="article-title">{{article.title}}</view>
+    </view>
+
+    <!-- 文章正文 -->
+    <view class="article-content">
+      <view class="content-section" wx:for="{{article.content}}" wx:key="index">
+        <view class="section-title" wx:if="{{item.type === 'title'}}">{{item.text}}</view>
+        <view class="section-text" wx:if="{{item.type === 'text'}}">{{item.text}}</view>
+        <view class="section-list" wx:if="{{item.type === 'list'}}">
+          <view class="list-item" wx:for="{{item.items}}" wx:for-item="listItem" wx:key="*this">
+            <text class="list-bullet">•</text>
+            <text class="list-text">{{listItem}}</text>
+          </view>
+        </view>
+        <view class="section-highlight" wx:if="{{item.type === 'highlight'}}">
+          <view class="highlight-icon">⚠️</view>
+          <view class="highlight-text">{{item.text}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 相关推荐 -->
+    <view class="related-articles" wx:if="{{relatedArticles.length > 0}}">
+      <view class="related-title">相关推荐</view>
+      <view class="related-list">
+        <view class="related-item" wx:for="{{relatedArticles}}" wx:key="id" bindtap="viewRelatedArticle" data-id="{{item.id}}">
+          <view class="related-content">
+            <view class="related-article-title">{{item.title}}</view>
+            <view class="related-article-category">{{item.category}}</view>
+          </view>
+          <view class="related-arrow">›</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 法律提示 -->
+    <view class="legal-tips">
+      <view class="tips-title">💡 法律小贴士</view>
+      <view class="tips-content">
+        <view class="tip-item" wx:for="{{article.tips}}" wx:key="*this">
+          <text class="tip-text">{{item}}</text>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+</view>

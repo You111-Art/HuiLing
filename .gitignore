@@ -1,0 +1,44 @@
+# 依赖
+node_modules/
+package-lock.json
+
+# 构建产物
+dist/
+build/
+target/
+admin-web/dist/
+
+# 日志
+logs/
+*.log
+*.log.gz
+
+# 后端上传的图片/文件（运行时数据）
+backend/images/
+
+# 编译文件
+*.class
+*.jar
+*.war
+
+# IDE / 编辑器
+.idea/
+.vscode/
+*.iml
+
+# 微信开发者工具个人配置
+project.private.config.json
+
+# 环境变量（含敏感配置，按需上传可自行移除）
+.env
+.env.local
+.env.*.local
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# ToCodex / Kiro 本地数据
+tocodex-docs/
+.tocodex/
+.kiro/

@@ -1,0 +1,213 @@
+<!--application-records.wxml - 申请记录页面-->
+<view class="page">
+
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <!-- 统计卡片 -->
+    <view class="stats-section">
+      <view class="stats-card">
+        <text class="stats-number">{{totalApplications}}</text>
+        <text class="stats-label">总申请数</text>
+      </view>
+      <view class="stats-card">
+        <text class="stats-number">{{pendingApplications}}</text>
+        <text class="stats-label">待审核</text>
+      </view>
+      <view class="stats-card">
+        <text class="stats-number">{{approvedApplications}}</text>
+        <text class="stats-label">已通过</text>
+      </view>
+    </view>
+
+    <!-- 筛选标签 -->
+    <view class="filter-section">
+      <view class="filter-tabs">
+        <view 
+          class="filter-tab {{currentFilter === 'all' ? 'active' : ''}}"
+          data-filter="all"
+          bindtap="changeFilter"
+        >
+          全部
+        </view>
+        <view 
+          class="filter-tab {{currentFilter === 'pending' ? 'active' : ''}}"
+          data-filter="pending"
+          bindtap="changeFilter"
+        >
+          待审核
+        </view>
+        <view 
+          class="filter-tab {{currentFilter === 'reviewing' ? 'active' : ''}}"
+          data-filter="reviewing"
+          bindtap="changeFilter"
+        >
+          审核中
+        </view>
+        <view 
+          class="filter-tab {{currentFilter === 'approved' ? 'active' : ''}}"
+          data-filter="approved"
+          bindtap="changeFilter"
+        >
+          已通过
+        </view>
+        <view 
+          class="filter-tab {{currentFilter === 'rejected' ? 'active' : ''}}"
+          data-filter="rejected"
+          bindtap="changeFilter"
+        >
+          已拒绝
+        </view>
+      </view>
+    </view>
+
+    <!-- 申请记录列表 -->
+    <view class="records-section" wx:if="{{filteredRecords.length > 0}}">
+      <view 
+        class="record-card"
+        wx:for="{{filteredRecords}}"
+        wx:key="id"
+        data-record="{{item}}"
+        bindtap="viewRecordDetail"
+      >
+        <!-- 记录头部 -->
+        <view class="record-header">
+          <view class="record-info">
+            <text class="record-title">{{item.programName}}</text>
+            <text class="record-child">儿童：{{item.childName}}</text>
+          </view>
+          <view class="record-status status-{{item.status}}">
+            <text class="status-text">{{item.statusText}}</text>
+          </view>
+        </view>
+
+        <!-- 记录详情 -->
+        <view class="record-details">
+          <view class="detail-row">
+            <text class="detail-label">监护人：</text>
+            <text class="detail-value">{{item.guardianName}}</text>
+          </view>
+          <view class="detail-row">
+            <text class="detail-label">联系电话：</text>
+            <text class="detail-value">{{item.phone}}</text>
+          </view>
+          <view class="detail-row" wx:if="{{item.age !== '未填写'}}">
+            <text class="detail-label">年龄：</text>
+            <text class="detail-value">{{item.age}}</text>
+          </view>
+        </view>
+
+        <!-- 申请说明 -->
+        <view class="record-description" wx:if="{{item.description !== '无'}}">
+          <text class="description-text">{{item.description}}</text>
+        </view>
+
+        <!-- 进度指示器 -->
+        <view class="progress-section" wx:if="{{item.status !== 'rejected'}}">
+          <view class="progress-steps">
+            <view class="progress-step completed">
+              <view class="step-dot"></view>
+              <text class="step-text">提交申请</text>
+            </view>
+            <view class="progress-step {{item.status === 'reviewing' || item.status === 'approved' ? 'completed' : ''}}">
+              <view class="step-dot"></view>
+              <text class="step-text">材料审核</text>
+            </view>
+            <view class="progress-step {{item.status === 'approved' ? 'completed' : ''}}">
+              <view class="step-dot"></view>
+              <text class="step-text">审核完成</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 记录底部 -->
+        <view class="record-footer">
+          <text class="submit-time">{{item.submitDate}} {{item.submitTime}}</text>
+          <view class="record-actions">
+            <text class="action-btn view-btn" data-record="{{item}}" bindtap="viewRecordDetail">详情</text>
+            <text class="action-btn cancel-btn" 
+                  data-id="{{item.id}}" 
+                  bindtap="cancelApplication" 
+                  wx:if="{{item.status === 'pending'}}">撤销</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view class="empty-section" wx:if="{{filteredRecords.length === 0}}">
+      <text class="empty-icon">📝</text>
+      <text class="empty-title">暂无申请记录</text>
+      <text class="empty-desc">{{currentFilter === 'all' ? '您还没有提交过申请' : '该状态下暂无申请记录'}}</text>
+      <view class="empty-btn" bindtap="goToApplication">立即申请</view>
+    </view>
+
+    <!-- 底部间距 -->
+    <view class="bottom-spacing"></view>
+  </scroll-view>
+
+  <!-- 申请详情弹窗 -->
+  <view class="modal-overlay" wx:if="{{showDetailModal}}" bindtap="hideDetailModal">
+    <view class="modal-card" catchtap="stopPropagation">
+      <view class="modal-header">
+        <text class="modal-title">申请详情</text>
+        <text class="modal-close" bindtap="hideDetailModal">×</text>
+      </view>
+      
+      <scroll-view class="modal-body" scroll-y="true" wx:if="{{selectedRecord}}">
+        <view class="detail-section">
+          <text class="section-title">基本信息</text>
+          <view class="detail-item">
+            <text class="item-label">申请类型：</text>
+            <text class="item-value">{{selectedRecord.programName}}</text>
+          </view>
+          <view class="detail-item">
+            <text class="item-label">儿童姓名：</text>
+            <text class="item-value">{{selectedRecord.childName}}</text>
+          </view>
+          <view class="detail-item">
+            <text class="item-label">监护人：</text>
+            <text class="item-value">{{selectedRecord.guardianName}}</text>
+          </view>
+          <view class="detail-item">
+            <text class="item-label">联系电话：</text>
+            <text class="item-value">{{selectedRecord.phone}}</text>
+          </view>
+          <view class="detail-item" wx:if="{{selectedRecord.age !== '未填写'}}">
+            <text class="item-label">年龄：</text>
+            <text class="item-value">{{selectedRecord.age}}</text>
+          </view>
+          <view class="detail-item" wx:if="{{selectedRecord.address !== '未填写'}}">
+            <text class="item-label">家庭住址：</text>
+            <text class="item-value">{{selectedRecord.address}}</text>
+          </view>
+        </view>
+
+        <view class="detail-section" wx:if="{{selectedRecord.description !== '无'}}">
+          <text class="section-title">申请说明</text>
+          <text class="description-content">{{selectedRecord.description}}</text>
+        </view>
+
+        <view class="detail-section">
+          <text class="section-title">申请状态</text>
+          <view class="status-info">
+            <view class="status-badge status-{{selectedRecord.status}}">
+              {{selectedRecord.statusText}}
+            </view>
+            <text class="status-time">提交时间：{{selectedRecord.submitDate}} {{selectedRecord.submitTime}}</text>
+          </view>
+        </view>
+      </scroll-view>
+      
+      <view class="modal-footer">
+        <view class="modal-btn confirm-btn" bindtap="hideDetailModal">知道了</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 加载状态 -->
+  <view class="loading-overlay" wx:if="{{loading}}">
+    <view class="loading-content">
+      <text class="loading-text">加载中...</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,132 @@
+<!-- appointment-records.wxml -->
+<view class="page">
+  
+  <!-- 状态选项卡 -->
+  <view class="status-tabs">
+    <view 
+      class="status-tab {{activeTab === index ? 'active' : ''}}"
+      wx:for="{{statusTabs}}"
+      wx:key="value"
+      data-index="{{index}}"
+      bindtap="switchStatusTab"
+    >
+      {{item.label}}
+    </view>
+  </view>
+  
+  <!-- 内容区域 -->
+  <scroll-view class="content" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{true}}">
+    <!-- 预约记录列表 -->
+    <view class="appointment-list" wx:if="{{!loading && filteredList.length > 0}}">
+      <view 
+        class="appointment-item"
+        wx:for="{{filteredList}}"
+        wx:key="id"
+        data-appointment="{{item}}"
+        bindtap="viewDetail"
+      >
+        <!-- 预约头部 -->
+        <view class="appointment-header">
+          <view class="service-info">
+            <view class="service-type">{{item.serviceType}}</view>
+            <view class="institution-name">{{item.institution.name}}</view>
+          </view>
+          <view class="status-badge status-{{item.status}}">
+            {{item.statusText}}
+          </view>
+        </view>
+        
+        <!-- 预约信息 -->
+        <view class="appointment-info">
+          <view class="info-row">
+            <text class="label">预约时间：</text>
+            <text class="value">{{item.appointmentDateTimeStr}}</text>
+          </view>
+          <view class="info-row">
+            <text class="label">申请人：</text>
+            <text class="value">{{item.applicant.name}}</text>
+          </view>
+          <view class="info-row">
+            <text class="label">服务对象：</text>
+            <text class="value">{{item.elder.name}}（{{item.elder.age}}岁）</text>
+          </view>
+          <view class="info-row">
+            <text class="label">申请时间：</text>
+            <text class="value">{{item.createTimeStr}}</text>
+          </view>
+          <view class="info-row" wx:if="{{item.remark}}">
+            <text class="label">备注：</text>
+            <text class="value">{{item.remark}}</text>
+          </view>
+        </view>
+        
+        <!-- 操作按钮 -->
+        <view class="appointment-actions">
+          <!-- 待确认状态 -->
+          <block wx:if="{{item.status === 'PENDING'}}">
+            <button 
+              class="action-btn cancel-btn"
+              data-appointment="{{item}}"
+              bindtap="cancelAppointment"
+            >
+              取消预约
+            </button>
+          </block>
+          
+          <!-- 已确认状态 -->
+          <block wx:if="{{item.status === 'CONFIRMED'}}">
+            <!-- 已确认状态不显示额外按钮 -->
+          </block>
+          
+          <!-- 已完成状态 -->
+          <block wx:if="{{item.status === 'COMPLETED'}}">
+            <button 
+              class="action-btn rate-btn"
+              wx:if="{{item.canRate}}"
+              data-appointment="{{item}}"
+              bindtap="rateAppointment"
+            >
+              评价服务
+            </button>
+            <button 
+              class="action-btn rebook-btn"
+              data-appointment="{{item}}"
+              bindtap="rebookAppointment"
+            >
+              重新预约
+            </button>
+          </block>
+          
+          <!-- 已取消状态 -->
+          <block wx:if="{{item.status === 'CANCELLED'}}">
+            <button 
+              class="action-btn rebook-btn"
+              data-appointment="{{item}}"
+              bindtap="rebookAppointment"
+            >
+              重新预约
+            </button>
+          </block>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{!loading && filteredList.length === 0}}">
+      <view class="empty-icon">📅</view>
+      <view class="empty-title">暂无预约记录</view>
+      <view class="empty-desc">
+        {{currentStatus === 'all' ? '还没有任何预约记录' : '当前状态下暂无记录'}}
+      </view>
+      <button class="empty-action" bindtap="rebookAppointment">
+        立即预约
+      </button>
+    </view>
+    
+    <!-- 加载状态 -->
+    <view class="loading-container" wx:if="{{loading}}">
+      <view class="loading-spinner"></view>
+      <view class="loading-text">加载中...</view>
+    </view>
+  </scroll-view>
+</view>

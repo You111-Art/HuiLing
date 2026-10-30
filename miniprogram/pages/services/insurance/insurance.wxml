@@ -1,0 +1,143 @@
+<!--insurance.wxml-->
+<view class="page">
+  
+  <!-- 头部区域 -->
+  <view class="header-section">
+    <!-- 背景装饰 -->
+    <view class="header-bg">
+      <view class="bg-circle circle-1"></view>
+      <view class="bg-circle circle-2"></view>
+      <view class="bg-circle circle-3"></view>
+    </view>
+
+    <!-- 自定义导航栏 -->
+    <view class="custom-navbar" style="height: {{navBarHeight}}px; padding-top: {{statusBarHeight}}px;">
+      <view class="back-btn" bindtap="goBack">
+        <text class="back-icon">‹</text>
+      </view>
+    </view>
+
+    <!-- 标题区域 -->
+    <view class="header-content">
+      <view class="header-title">农业保险服务</view>
+      <view class="header-subtitle">保障农业生产，降低种植风险</view>
+    </view>
+  </view>
+
+  <!-- 内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <!-- 保险产品卡片 -->
+    <view class="products-card">
+      <view class="card-header">
+        <view class="card-title">保险产品</view>
+        <view class="card-subtitle">选择适合的农业保险产品</view>
+      </view>
+      <view class="products-grid">
+        <view class="product-item" wx:for="{{insuranceProducts}}" wx:key="id" bindtap="selectProduct" data-id="{{item.id}}">
+          <view class="product-name">{{item.name}}</view>
+          <view class="product-desc">{{item.description}}</view>
+          <view class="product-price">保费：{{item.premium}}元/亩</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 我的保单卡片 -->
+    <view class="policies-card">
+      <view class="card-header">
+        <view class="card-title">我的保单</view>
+        <view class="card-subtitle">查看已购买的保险产品</view>
+      </view>
+      <view class="policies-list" wx:if="{{myPolicies.length > 0}}">
+        <view class="policy-item" wx:for="{{myPolicies}}" wx:key="id" bindtap="viewPolicy" data-id="{{item.id}}">
+          <view class="policy-main">
+            <view class="policy-name">{{item.productName}}</view>
+            <view class="policy-info">
+              <text class="policy-area">投保面积：{{item.area}}亩</text>
+              <text class="policy-status {{item.status}}">{{item.statusText}}</text>
+            </view>
+            <view class="policy-time">投保时间：{{item.purchaseTime}}</view>
+          </view>
+          <view class="policy-arrow">›</view>
+        </view>
+      </view>
+      <view class="empty-policies" wx:else>
+        <view class="empty-text">暂无保单记录</view>
+        <view class="empty-desc">购买保险后将在这里显示</view>
+      </view>
+    </view>
+
+    <!-- 理赔申请卡片 -->
+    <view class="claims-card">
+      <view class="card-header">
+        <view class="card-title">理赔申请</view>
+        <view class="card-subtitle">快速申请保险理赔</view>
+      </view>
+      <view class="claims-actions">
+        <button class="claim-btn" bindtap="applyForClaim">
+          <view class="btn-text">申请理赔</view>
+        </button>
+        <button class="claim-btn" bindtap="viewClaimHistory">
+          <view class="btn-text">理赔记录</view>
+        </button>
+      </view>
+    </view>
+
+    <!-- 服务指南卡片 -->
+    <view class="guide-card">
+      <view class="card-header">
+        <view class="card-title">服务指南</view>
+        <view class="card-subtitle">了解农业保险相关知识</view>
+      </view>
+      <view class="guide-list">
+        <view class="guide-item" wx:for="{{serviceGuides}}" wx:key="id" bindtap="viewGuide" data-id="{{item.id}}">
+          <view class="guide-content">
+            <view class="guide-title">{{item.title}}</view>
+            <view class="guide-desc">{{item.description}}</view>
+          </view>
+          <view class="guide-arrow">›</view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 购买保险弹窗 -->
+  <view class="purchase-modal" wx:if="{{showPurchaseModal}}">
+    <view class="modal-mask" bindtap="hidePurchaseModal"></view>
+    <view class="modal-content">
+      <view class="modal-header">
+        <view class="modal-title">购买保险</view>
+        <text class="modal-close" bindtap="hidePurchaseModal">×</text>
+      </view>
+      <view class="modal-body">
+        <view class="selected-product">
+          <view class="product-name">{{selectedProduct.name}}</view>
+          <view class="product-premium">保费：{{selectedProduct.premium}}元/亩</view>
+        </view>
+        <view class="form-section">
+          <view class="form-item">
+            <text class="form-label">投保面积（亩）</text>
+            <input class="form-input" type="number" placeholder="请输入投保面积" value="{{purchaseForm.area}}" bindinput="onAreaInput" />
+          </view>
+          <view class="form-item">
+            <text class="form-label">联系人姓名</text>
+            <input class="form-input" placeholder="请输入联系人姓名" value="{{purchaseForm.contactName}}" bindinput="onContactNameInput" />
+          </view>
+          <view class="form-item">
+            <text class="form-label">联系电话</text>
+            <input class="form-input" type="number" placeholder="请输入联系电话" value="{{purchaseForm.contactPhone}}" bindinput="onContactPhoneInput" />
+          </view>
+          <view class="total-premium">
+            <text class="premium-label">总保费：</text>
+            <text class="premium-amount">{{totalPremium}}元</text>
+          </view>
+        </view>
+      </view>
+      <view class="modal-footer">
+        <button class="cancel-btn" bindtap="hidePurchaseModal">取消</button>
+        <button class="confirm-btn {{canPurchase ? '' : 'disabled'}}" bindtap="confirmPurchase" disabled="{{!canPurchase}}">
+          确认购买
+        </button>
+      </view>
+    </view>
+  </view>
+</view>

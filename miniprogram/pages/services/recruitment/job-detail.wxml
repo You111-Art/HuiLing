@@ -1,0 +1,157 @@
+<!--job-detail.wxml-->
+<view class="page">
+  <!-- 自定义导航栏 -->
+  <navigation-bar 
+    title="职位详情" 
+    back="{{true}}"
+    bind:back="goBack"
+    ext-class="custom-navbar"
+  />
+  
+  <!-- 加载中 -->
+  <view class="loading-container" wx:if="{{loading}}">
+    <view class="loading"></view>
+    <text class="loading-text">加载中...</text>
+  </view>
+  
+  <!-- 职位详情内容 -->
+  <view class="job-detail-container" wx:else>
+    <!-- 职位基本信息 -->
+    <view class="job-header">
+      <view class="job-title-section">
+        <view class="job-title">{{job.title}}</view>
+        <view class="urgent-badge" wx:if="{{job.urgent}}">急招</view>
+      </view>
+      
+      <view class="job-company">{{job.company}}</view>
+      
+      <view class="job-meta">
+        <view class="meta-item salary">{{job.salary}}</view>
+        <view class="meta-item location">{{job.location}}</view>
+        <view class="meta-item experience">{{job.experience}}</view>
+        <view class="meta-item education">{{job.education}}</view>
+      </view>
+      
+      <view class="job-tags">
+        <text class="tag" wx:for="{{job.tags}}" wx:key="*this">{{item}}</text>
+      </view>
+      
+    </view>
+    
+    <!-- 职位描述 -->
+    <view class="job-section">
+      <view class="section-title">职位描述</view>
+      <view class="section-content">
+        <text class="description-text">{{job.description}}</text>
+      </view>
+    </view>
+    
+    
+    <!-- 联系方式 -->
+    <view class="job-section">
+      <view class="section-title">联系方式</view>
+      <view class="section-content contact-info">
+        <view class="contact-item">
+          <text class="contact-label">联系人：</text>
+          <text class="contact-value">{{job.contactPerson}}</text>
+        </view>
+        <view class="contact-item">
+          <text class="contact-label">电话：</text>
+          <text class="contact-value">{{job.contactPhone}}</text>
+          <button class="contact-action" bindtap="callPhone" wx:if="{{job.contactPhone !== '保密'}}">拨打</button>
+        </view>
+        <view class="contact-item">
+          <text class="contact-label">邮箱：</text>
+          <text class="contact-value">{{job.contactEmail}}</text>
+          <button class="contact-action" bindtap="sendEmail">复制</button>
+        </view>
+      </view>
+    </view>
+    
+
+  </view>
+  
+  <!-- 投递简历弹窗 -->
+  <view class="apply-modal" wx:if="{{showApplyModal}}">
+    <view class="modal-mask" bindtap="hideApplyModal"></view>
+    <view class="modal-content">
+      <view class="modal-header">
+        <text class="modal-title">投递简历</text>
+        <text class="modal-close" bindtap="hideApplyModal">×</text>
+      </view>
+      
+      <view class="modal-body">
+        <view class="job-info-card">
+          <view class="job-title">{{job.title}}</view>
+          <view class="job-company">{{job.company}}</view>
+        </view>
+        
+        <view class="form-section">
+          <view class="section-title">个人信息</view>
+          <view class="form-item">
+            <text class="form-label">姓名</text>
+            <input class="form-input" placeholder="请输入您的姓名" value="{{applyForm.name}}" bindinput="onNameInput" />
+          </view>
+          <view class="form-item">
+            <text class="form-label">手机号</text>
+            <input class="form-input" placeholder="请输入手机号" type="number" value="{{applyForm.phone}}" bindinput="onPhoneInput" />
+          </view>
+          <view class="form-item">
+            <text class="form-label">邮箱</text>
+            <input class="form-input" placeholder="请输入邮箱地址" value="{{applyForm.email}}" bindinput="onEmailInput" />
+          </view>
+        </view>
+        
+        <view class="form-section">
+          <view class="section-title">简历上传</view>
+          <view class="upload-section">
+            <view class="upload-area" bindtap="chooseResume">
+              <view class="upload-content" wx:if="{{!applyForm.resumeFile}}">
+                <text class="upload-icon">📄</text>
+                <text class="upload-text">点击上传简历</text>
+                <text class="upload-hint">支持PDF、DOC、DOCX格式，大小不超过10MB</text>
+              </view>
+              <view class="file-info" wx:else>
+                <text class="file-icon">📄</text>
+                <view class="file-details">
+                  <text class="file-name">{{applyForm.resumeFile.name}}</text>
+                  <text class="file-size">{{applyForm.resumeFile.size}}</text>
+                </view>
+                <text class="file-remove" bindtap="removeResume" catchtap="removeResume">×</text>
+              </view>
+            </view>
+          </view>
+        </view>
+        
+        <view class="form-section">
+          <view class="section-title">自我介绍 <text class="optional">(可选)</text></view>
+          <textarea 
+            class="form-textarea" 
+            placeholder="请简单介绍一下您的工作经验和技能优势..." 
+            value="{{applyForm.introduction}}" 
+            bindinput="onIntroductionInput"
+            maxlength="500"
+          ></textarea>
+          <view class="char-count">{{applyForm.introduction.length}}/500</view>
+        </view>
+      </view>
+      
+      <view class="modal-footer">
+        <button class="cancel-btn" bindtap="hideApplyModal">取消</button>
+        <button class="submit-btn {{canSubmit ? '' : 'disabled'}}" bindtap="submitApplication" disabled="{{!canSubmit}}">
+          提交申请
+        </button>
+      </view>
+    </view>
+  </view>
+  
+  <!-- 底部操作栏 -->
+  <view class="footer-actions">
+    <button 
+      class="apply-btn {{hasApplied ? 'applied' : ''}}"
+      bindtap="applyJob"
+    >
+      {{hasApplied ? '已投递' : '立即投递'}}
+    </button>
+  </view>
+</view>

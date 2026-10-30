@@ -1,0 +1,46 @@
+<!--services.wxml-->
+<view class="page">
+  <!-- 顶部蓝色区域 -->
+  <view class="header-section">
+    <!-- 导航栏 -->
+    <view class="navbar">
+      <view class="navbar-content" style="position: relative; left: 0rpx; top: 29rpx">
+        <text class="navbar-title">城市服务</text>
+      </view>
+    </view>
+  </view>
+  
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <view class="container" style="position: relative; left: 0rpx; top: -202rpx">
+      <!-- 服务分类 -->
+      <view class="service-categories">
+        <view class="category-card" wx:for="{{services}}" wx:key="category" style="position: relative; left: -7rpx; top: -25rpx">
+          <view class="category-header">
+            <text class="category-name">{{item.category}}</text>
+          </view>
+          <view class="service-grid">
+            <view class="service-item" 
+                  wx:for="{{item.items}}" 
+                  wx:key="name" 
+                  wx:for-item="service"
+                  bindtap="onServiceTap" 
+                  data-url="{{service.url}}"
+                  data-external="{{service.external}}"
+                  data-mini-program="{{service.miniProgram}}"
+                  data-app-id="{{service.appId}}"
+                  data-name="{{service.name}}">
+              <view class="service-icon-wrapper">
+                <image class="service-icon" src="{{service.icon}}" mode="aspectFit"></image>
+              </view>
+              <text class="service-name">{{service.name}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      
+      <!-- 底部间距 -->
+      <view class="bottom-spacing"></view>
+    </view>
+  </scroll-view>
+</view>

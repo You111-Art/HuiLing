@@ -1,0 +1,141 @@
+<!--booking.wxml-->
+<view class="page">
+
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <!-- 服务信息卡片 -->
+    <view class="info-card" wx:if="{{serviceInfo}}">
+      <view class="card-title">服务信息</view>
+      <view class="service-detail">
+        <image class="service-icon" src="{{serviceInfo.icon}}" mode="aspectFit"></image>
+        <view class="service-info">
+          <text class="service-name">{{serviceInfo.name}}</text>
+          <text class="service-desc">{{serviceInfo.desc}}</text>
+          <view class="service-price">
+            <text class="price">{{serviceInfo.price}}</text>
+            <text class="price-unit">/次</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 预约表单卡片 -->
+    <view class="form-card">
+      <view class="card-title">预约信息</view>
+      
+      <!-- 服务类型 -->
+      <view class="form-section">
+        <view class="section-title">服务类型</view>
+        <view class="service-types">
+          <view 
+            class="service-type {{selectedServiceType === item ? 'selected' : ''}}" 
+            wx:for="{{serviceTypes}}" 
+            wx:key="*this"
+            bindtap="selectServiceType"
+            data-type="{{item}}"
+          >
+            {{item}}
+          </view>
+        </view>
+      </view>
+      
+      <!-- 预约日期 -->
+      <view class="form-section">
+        <view class="section-title">预约日期</view>
+        <picker mode="date" value="{{bookingDate}}" start="{{minDate}}" end="{{maxDate}}" bindchange="onDateChange">
+          <view class="form-picker">
+            <text class="picker-text">{{bookingDate || '请选择日期'}}</text>
+            <text class="picker-arrow">›</text>
+          </view>
+        </picker>
+      </view>
+      
+      <!-- 预约时间 -->
+      <view class="form-section">
+        <view class="section-title">预约时间</view>
+        <picker mode="time" value="{{bookingTime}}" bindchange="onTimeChange">
+          <view class="form-picker">
+            <text class="picker-text">{{bookingTime || '请选择时间'}}</text>
+            <text class="picker-arrow">›</text>
+          </view>
+        </picker>
+      </view>
+      
+      <!-- 服务地址 -->
+      <view class="form-section">
+        <view class="section-title">服务地址</view>
+        <view class="form-item">
+          <input class="form-input" 
+                 placeholder="请输入详细地址" 
+                 value="{{address}}" 
+                 bindinput="onAddressInput" />
+        </view>
+      </view>
+      
+      <!-- 联系人信息 -->
+      <view class="form-section">
+        <view class="section-title">联系人信息</view>
+        <view class="contact-info">
+          <view class="form-item">
+            <input class="form-input" 
+                   placeholder="请输入联系人姓名" 
+                   value="{{contactName}}" 
+                   bindinput="onContactNameInput" />
+          </view>
+          <view class="form-item">
+            <input class="form-input" 
+                   placeholder="请输入联系电话" 
+                   type="number"
+                   value="{{contactPhone}}" 
+                   bindinput="onContactPhoneInput" />
+          </view>
+        </view>
+      </view>
+      
+      <!-- 备注信息 -->
+      <view class="form-section">
+        <view class="section-title">备注信息</view>
+        <input class="form-textarea" 
+                  placeholder="请输入特殊需求或备注信息（选填）" 
+                  value="{{remarks}}" 
+                  bindinput="onRemarksInput"
+                  maxlength="200"
+                  show-confirm-bar="false"
+                  cursor-spacing="20">
+        </input>
+        <view class="textarea-counter">{{remarks.length}}/200</view>
+      </view>
+    </view>
+
+    <!-- 费用明细卡片 -->
+    <view class="cost-card">
+      <view class="card-title">费用明细</view>
+      <view class="cost-details">
+        <view class="cost-row">
+          <text class="cost-label">服务费用</text>
+          <text class="cost-value">{{serviceInfo.price || '¥0'}}</text>
+        </view>
+        <view class="cost-row" wx:if="{{additionalFee > 0}}">
+          <text class="cost-label">附加费用</text>
+          <text class="cost-value">¥{{additionalFee}}</text>
+        </view>
+        <view class="cost-divider"></view>
+        <view class="cost-row total">
+          <text class="cost-label">总计</text>
+          <text class="cost-value total-price">{{totalPrice}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部间距 -->
+    <view class="bottom-spacing"></view>
+  </scroll-view>
+
+  <!-- 底部操作按钮 -->
+  <view class="bottom-actions">
+    <view class="action-btn {{canSubmit ? 'primary' : 'disabled'}}" 
+          bindtap="submitBooking">
+      <text class="btn-text">{{submitting ? '提交中...' : '确认预约'}}</text>
+    </view>
+  </view>
+</view>

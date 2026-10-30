@@ -1,0 +1,262 @@
+/* appointment-records.wxss */
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: #f5f7fa;
+}
+
+/* 状态选项卡 */
+.status-tabs {
+  display: flex;
+  background-color: #fff;
+  padding: 0 30rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.status-tab {
+  flex: 1;
+  text-align: center;
+  padding: 30rpx 0;
+  font-size: 28rpx;
+  color: #666;
+  position: relative;
+  transition: all 0.3s;
+}
+
+.status-tab.active {
+  color: #1890ff;
+  font-weight: 500;
+}
+
+.status-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60rpx;
+  height: 4rpx;
+  background: #1890ff;
+  border-radius: 2rpx;
+}
+
+
+/* 预约记录列表 */
+.appointment-list {
+  margin-bottom: 40rpx;
+}
+
+.appointment-item {
+  background-color: #fff;
+  border-radius: 32rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.05);
+  transition: all 0.3s;
+}
+
+.appointment-item:active {
+  transform: scale(0.98);
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.1);
+}
+
+/* 预约头部 */
+.appointment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.service-info {
+  flex: 1;
+}
+
+.service-type {
+  font-size: 32rpx;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 8rpx;
+}
+
+.institution-name {
+  font-size: 26rpx;
+  color: #666;
+}
+
+.status-badge {
+  padding: 8rpx 16rpx;
+  border-radius: 20rpx;
+  font-size: 24rpx;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.status-PENDING {
+  background-color: #faad14;
+}
+
+.status-CONFIRMED {
+  background-color: #52c41a;
+}
+
+.status-COMPLETED {
+  background-color: #1890ff;
+}
+
+.status-CANCELLED {
+  background-color: #f5222d;
+}
+
+/* 预约信息 */
+.appointment-info {
+  margin-bottom: 25rpx;
+}
+
+.info-row {
+  display: flex;
+  margin-bottom: 12rpx;
+  font-size: 26rpx;
+}
+
+.info-row:last-child {
+  margin-bottom: 0;
+}
+
+.label {
+  color: #666;
+  width: 160rpx;
+  flex-shrink: 0;
+}
+
+.value {
+  color: #333;
+  flex: 1;
+  word-break: break-all;
+}
+
+/* 操作按钮 */
+.appointment-actions {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 25rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #f0f0f0;
+}
+
+.action-btn {
+  flex: 1;
+  height: 64rpx;
+  line-height: 64rpx;
+  border-radius: 32rpx;
+  font-size: 26rpx;
+  border: none;
+  transition: all 0.3s;
+}
+
+
+.cancel-btn {
+  background-color: #fff;
+  color: #f5222d;
+  border: 1rpx solid #f5222d;
+}
+
+.cancel-btn:active {
+  background-color: #fff2f0;
+}
+
+.rate-btn {
+  background-color: #52c41a;
+  color: #fff;
+}
+
+.rate-btn:active {
+  background-color: #389e0d;
+}
+
+.rebook-btn {
+  background-color: #fff;
+  color: #1890ff;
+  border: 1rpx solid #1890ff;
+}
+
+.rebook-btn:active {
+  background-color: #f6ffed;
+}
+
+/* 空状态 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 100rpx 60rpx;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 120rpx;
+  margin-bottom: 30rpx;
+  opacity: 0.5;
+}
+
+.empty-title {
+  font-size: 32rpx;
+  color: #333;
+  margin-bottom: 16rpx;
+  font-weight: 500;
+}
+
+.empty-desc {
+  font-size: 26rpx;
+  color: #666;
+  margin-bottom: 50rpx;
+  line-height: 1.5;
+}
+
+.empty-action {
+  background: linear-gradient(135deg, #1890ff 0%, #36a6ff 100%);
+  color: #fff;
+  border-radius: 50rpx;
+  padding: 0 60rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  font-size: 28rpx;
+  border: none;
+}
+
+.empty-action:active {
+  opacity: 0.8;
+}
+
+/* 加载状态 */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 100rpx 0;
+}
+
+.loading-spinner {
+  width: 60rpx;
+  height: 60rpx;
+  border: 4rpx solid #f0f0f0;
+  border-top: 4rpx solid #1890ff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 20rpx;
+}
+
+.loading-text {
+  font-size: 26rpx;
+  color: #666;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}

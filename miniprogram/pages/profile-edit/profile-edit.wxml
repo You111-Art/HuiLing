@@ -1,0 +1,133 @@
+<!--profile-edit.wxml-->
+<view class="page">
+  <!-- 顶部蓝色区域 -->
+  <view class="header-section">
+    <!-- 自定义导航栏 -->
+    <view class="navbar">
+      <view class="navbar-content">
+        <text class="back-btn" bindtap="goBack" data-test="back-button">‹</text>
+        <text class="navbar-title">编辑资料</text>
+        <view class="placeholder"></view>
+      </view>
+    </view>
+
+  </view>
+
+  <!-- 表单内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <view class="form-container">
+      <!-- 头像修改 -->
+      <view class="avatar-section">
+        <view class="avatar-wrap" bindtap="changeAvatar">
+          <image class="avatar-img" src="{{avatarDisplay}}" mode="aspectFill" binderror="onAvatarLoadError"></image>
+          <view class="avatar-camera">
+            <text class="camera-icon">📷</text>
+          </view>
+        </view>
+        <text class="avatar-hint">点击更换头像</text>
+      </view>
+
+      <!-- 基本信息 -->
+      <view class="form-section">
+        <view class="section-title">基本信息</view>
+        <view class="form-card">
+          <!-- 昵称 -->
+          <view class="form-item">
+            <text class="label">昵称</text>
+            <input class="input" 
+                   placeholder="请输入昵称" 
+                   value="{{userInfo.nickName}}" 
+                   bindinput="onNicknameInput" 
+                   maxlength="20" />
+          </view>
+
+          <!-- 手机号 -->
+          <view class="form-item">
+            <text class="label">手机号</text>
+            <view class="input-readonly">{{userInfo.phone || '未绑定'}}</view>
+            <text class="change-btn" wx:if="{{userInfo.phone}}" bindtap="changePhone">更换</text>
+          </view>
+
+          <!-- 真实姓名 -->
+          <view class="form-item">
+            <text class="label">真实姓名</text>
+            <input class="input" 
+                   placeholder="请输入真实姓名" 
+                   value="{{userInfo.realName}}" 
+                   bindinput="onRealNameInput" 
+                   maxlength="10" />
+          </view>
+
+          <!-- 身份证号 -->
+          <view class="form-item">
+            <text class="label">身份证号</text>
+            <input class="input" 
+                   placeholder="请输入身份证号" 
+                   value="{{userInfo.idCard}}" 
+                   bindinput="onIdCardInput" 
+                   maxlength="18" />
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部间距 -->
+    <view class="bottom-spacing"></view>
+  </scroll-view>
+
+  <!-- 底部操作按钮 -->
+  <view class="bottom-actions">
+    <view class="action-btn primary" bindtap="saveProfile">
+      <text class="btn-text">保存</text>
+    </view>
+  </view>
+
+  <!-- 更换头像操作菜单 -->
+  <view class="modal-overlay" wx:if="{{showAvatarSheet}}" bindtap="hideAvatarSheet">
+    <view class="avatar-sheet" catchtap="stopPropagation">
+      <view class="sheet-title">更换头像</view>
+      <view class="sheet-option" bindtap="pickAvatarFromAlbum">从相册选择</view>
+      <view class="sheet-option" bindtap="pickAvatarFromCamera">拍照</view>
+      <view class="sheet-option cancel" bindtap="hideAvatarSheet">取消</view>
+    </view>
+  </view>
+
+  <!-- 手机号更换弹窗 -->
+  <view class="modal-overlay" wx:if="{{showPhoneModal}}" bindtap="hidePhoneModal">
+    <view class="phone-modal" catchtap="stopPropagation">
+      <view class="modal-header">
+        <text class="modal-title">更换手机号</text>
+        <text class="modal-close" bindtap="hidePhoneModal">×</text>
+      </view>
+      
+      <view class="modal-form">
+        <view class="input-group">
+          <input class="modal-input" 
+                 placeholder="请输入新手机号" 
+                 type="number" 
+                 maxlength="11" 
+                 value="{{newPhoneNumber}}" 
+                 bindinput="onNewPhoneInput" />
+        </view>
+        <view class="input-group">
+          <input class="modal-input code-input" 
+                 placeholder="请输入验证码" 
+                 type="number" 
+                 maxlength="6"
+                 value="{{phoneVerifyCode}}" 
+                 bindinput="onPhoneCodeInput" />
+          <button class="code-btn {{canSendPhoneCode ? '' : 'disabled'}}" 
+                  bindtap="sendPhoneCode" 
+                  disabled="{{!canSendPhoneCode}}">
+            {{phoneCodeText}}
+          </button>
+        </view>
+        <button class="confirm-btn" 
+                bindtap="confirmChangePhone" 
+                disabled="{{!canChangePhone}}">
+          确认更换
+        </button>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,97 @@
+<!--feedback.wxml-->
+<view class="page">
+  <!-- 顶部蓝色区域 -->
+  <view class="header-section">
+    <!-- 导航栏 -->
+    <view class="navbar">
+      <view class="navbar-content" style="position: relative; left: 0rpx; top: 29rpx">
+        <text class="back-btn" bindtap="goBack">‹</text>
+        <text class="navbar-title">意见反馈</text>
+        <view class="placeholder"></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <!-- 反馈类型卡片 -->
+    <view class="section-card">
+      <view class="card-title">反馈类型</view>
+      <view class="type-options">
+        <view class="type-item {{currentType === index ? 'active' : ''}}" 
+              wx:for="{{feedbackTypes}}" 
+              wx:key="name"
+              bindtap="selectType" 
+              data-index="{{index}}">
+          <text class="type-name">{{item.name}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 问题描述卡片 -->
+    <view class="section-card">
+      <view class="card-title">
+        <text>问题描述</text>
+        <text class="required">*</text>
+      </view>
+      <view class="form-item">
+        <input class="form-textarea" 
+                  placeholder="请详细描述您遇到的问题或建议，我们会认真处理每一条反馈" 
+                  value="{{content}}"
+                  bindinput="onContentInput"
+                  maxlength="500"
+                  show-confirm-bar="false"
+                  cursor-spacing="20">
+        </input>
+        <view class="textarea-counter">{{content.length}}/500</view>
+      </view>
+    </view>
+    
+    <!-- 联系方式卡片 -->
+    <view class="section-card">
+      <view class="card-title">
+        <text>联系方式</text>
+        <text class="optional">（选填）</text>
+      </view>
+      <view class="form-item">
+        <input class="form-input" 
+               placeholder="请输入您的手机号或邮箱，方便我们联系您" 
+               value="{{contact}}"
+               bindinput="onContactInput"
+               maxlength="50" />
+      </view>
+    </view>
+    
+    <!-- 相关截图卡片 -->
+    <view class="section-card">
+      <view class="card-title">
+        <text>相关截图</text>
+        <text class="optional">（选填）</text>
+      </view>
+      <view class="upload-area">
+        <view class="image-list">
+          <view class="image-item" wx:for="{{images}}" wx:key="*this">
+            <image class="uploaded-image" src="{{item}}" mode="aspectFill" bindtap="previewImage" data-url="{{item}}"></image>
+            <view class="delete-btn" bindtap="deleteImage" data-index="{{index}}">×</view>
+          </view>
+          <view class="upload-btn" wx:if="{{images.length < 3}}" bindtap="chooseImage">
+            <text class="upload-icon">+</text>
+            <text class="upload-text">添加图片</text>
+          </view>
+        </view>
+        <view class="upload-tip">最多上传3张图片，支持jpg、png格式</view>
+      </view>
+    </view>
+    
+    <!-- 底部间距 -->
+    <view class="bottom-spacing"></view>
+  </scroll-view>
+  
+  <!-- 底部提交按钮 -->
+  <view class="bottom-actions">
+    <view class="action-btn {{canSubmit ? 'primary' : 'disabled'}}" 
+          bindtap="submitFeedback">
+      <text class="btn-text">{{submitting ? '提交中...' : '提交反馈'}}</text>
+    </view>
+  </view>
+</view>

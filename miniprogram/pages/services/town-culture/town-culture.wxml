@@ -1,0 +1,221 @@
+<!--town-culture.wxml - 乡镇风采页面-->
+<view class="town-culture-container">
+
+  <!-- 搜索栏 -->
+  <view class="search-container">
+    <view class="search-box">
+      <text class="iconfont icon-search search-icon"></text>
+      <input 
+        class="search-input" 
+        placeholder="搜索乡镇、景点、特产..." 
+        value="{{searchKeyword}}"
+        bindinput="onSearchInput"
+        bindconfirm="performSearch"
+      />
+    </view>
+  </view>
+
+  <!-- 轮播图 - 使用与首页相同的样式 -->
+  <view class="hero-section">
+    <swiper class="hero-swiper" 
+            indicator-dots="true" 
+            autoplay="true" 
+            interval="4000" 
+            duration="800"
+            circular="true"
+            bindchange="onCarouselChange"
+            touchable="true"
+            skip-hidden-item-layout="true">
+      <swiper-item wx:for="{{carouselImages}}" wx:key="id" class="swiper-item">
+        <image class="carousel-image" src="{{item.url}}" mode="aspectFill" lazy-load="true"></image>
+        <view class="carousel-overlay"></view>
+      </swiper-item>
+    </swiper>
+  </view>
+
+  <!-- 标签页导航 -->
+  <view class="tab-container">
+    <view class="tab-nav">
+      <view 
+        class="tab-item {{currentTab === 0 ? 'active' : ''}}"
+        bindtap="switchTab"
+        data-tab="0"
+      >
+        <text class="tab-text">乡镇介绍</text>
+      </view>
+      <view 
+        class="tab-item {{currentTab === 1 ? 'active' : ''}}"
+        bindtap="switchTab"
+        data-tab="1"
+      >
+        <text class="tab-text">景点推荐</text>
+      </view>
+      <view 
+        class="tab-item {{currentTab === 2 ? 'active' : ''}}"
+        bindtap="switchTab"
+        data-tab="2"
+      >
+        <text class="tab-text">特产展示</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 内容区域 -->
+  <view class="content-container">
+    <!-- 乡镇介绍 -->
+    <view class="content-section" wx:if="{{currentTab === 0}}">
+      <view class="section-header">
+        <text class="section-title">乡镇风貌</text>
+        <text class="section-desc">探索美丽乡镇，感受乡村魅力</text>
+      </view>
+      
+      <view class="town-list">
+        <view 
+          class="town-card"
+          wx:for="{{currentData}}"
+          wx:key="id"
+          bindtap="viewDetail"
+          data-item="{{item}}"
+        >
+          <view class="card-image-container">
+            <image class="card-image" src="{{item.image}}" mode="aspectFill" />
+            <view class="card-badge">{{item.industry}}</view>
+          </view>
+          <view class="card-content">
+            <view class="card-header">
+              <text class="card-title">{{item.name}}</text>
+              <text class="card-subtitle">{{item.shortDesc}}</text>
+            </view>
+            <text class="card-desc">{{item.description}}</text>
+            <view class="card-info">
+              <view class="info-item">
+                <text class="info-label">面积:</text>
+                <text class="info-value">{{item.area}}km²</text>
+              </view>
+              <view class="info-item">
+                <text class="info-label">人口:</text>
+                <text class="info-value">{{item.population}}万</text>
+              </view>
+            </view>
+            <view class="card-tags">
+              <view 
+                class="tag"
+                wx:for="{{item.features}}"
+                wx:for-item="feature"
+                wx:key="*this"
+              >
+                {{feature}}
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 景点推荐 -->
+    <view class="content-section" wx:if="{{currentTab === 1}}">
+      <view class="section-header">
+        <text class="section-title">景点推荐</text>
+        <text class="section-desc">发现美丽景点，享受自然风光</text>
+      </view>
+      
+      <view class="attraction-list">
+        <view 
+          class="attraction-card"
+          wx:for="{{currentData}}"
+          wx:key="id"
+          bindtap="viewDetail"
+          data-item="{{item}}"
+        >
+          <view class="card-image-container">
+            <image class="card-image" src="{{item.image}}" mode="aspectFill" />
+            <view class="card-rating">
+              <text class="rating-score">{{item.rating}}</text>
+              <text class="rating-star">★</text>
+            </view>
+          </view>
+          <view class="card-content">
+            <view class="card-header">
+              <text class="card-title">{{item.name}}</text>
+              <text class="card-location">📍 {{item.location}}</text>
+            </view>
+            <text class="card-desc">{{item.description}}</text>
+            <view class="card-info">
+              <view class="info-item">
+                <text class="info-label">类型:</text>
+                <text class="info-value">{{item.type}}</text>
+              </view>
+              <view class="info-item">
+                <text class="info-label">门票:</text>
+                <text class="info-value">{{item.ticket}}</text>
+              </view>
+            </view>
+            <view class="card-tags">
+              <view 
+                class="tag"
+                wx:for="{{item.features}}"
+                wx:for-item="feature"
+                wx:key="*this"
+              >
+                {{feature}}
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 特产展示 -->
+    <view class="content-section" wx:if="{{currentTab === 2}}">
+      <view class="section-header">
+        <text class="section-title">特产展示</text>
+        <text class="section-desc">品味地方特色，体验乡土文化</text>
+      </view>
+      
+      <view class="specialty-list">
+        <view 
+          class="specialty-card"
+          wx:for="{{currentData}}"
+          wx:key="id"
+          bindtap="viewDetail"
+          data-item="{{item}}"
+        >
+          <view class="card-image-container">
+            <image class="card-image" src="{{item.image}}" mode="aspectFill" />
+            <view class="card-category">{{item.category}}</view>
+          </view>
+          <view class="card-content">
+            <view class="card-header">
+              <text class="card-title">{{item.name}}</text>
+              <text class="card-origin">🏠 {{item.origin}}</text>
+            </view>
+            <text class="card-desc">{{item.description}}</text>
+            <view class="card-info">
+              <view class="info-item">
+                <text class="info-label">季节:</text>
+                <text class="info-value">{{item.season}}</text>
+              </view>
+            </view>
+            <view class="card-tags">
+              <view 
+                class="tag"
+                wx:for="{{item.features}}"
+                wx:for-item="feature"
+                wx:key="*this"
+              >
+                {{feature}}
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{currentData.length === 0}}">
+      <text class="empty-icon">🔍</text>
+      <text class="empty-text">暂无相关内容</text>
+      <text class="empty-desc">请尝试其他搜索关键词</text>
+    </view>
+  </view>
+</view>

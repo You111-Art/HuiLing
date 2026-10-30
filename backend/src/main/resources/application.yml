@@ -1,0 +1,92 @@
+server:
+  port: 8094
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: smartcity-backend
+
+  # Redis配置
+  redis:
+    host: localhost
+    port: 6379
+    password:
+    database: 0
+    timeout: 3000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: -1ms
+  
+  # 数据库配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/smartcity?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&autoReconnect=true&failOverReadOnly=false&maxReconnects=10&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    hikari:
+      connection-timeout: 30000
+      idle-timeout: 300000
+      max-lifetime: 600000
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-test-query: SELECT 1
+      validation-timeout: 5000
+      leak-detection-threshold: 60000
+    
+  # JPA配置
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true
+    
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 100MB
+
+# 微信小程序配置
+wechat:
+  miniapp:
+    app-id: wx1237eb3a2dd23276
+    app-secret: d4258dba50fbe8cc4699be6af6e50a75
+
+# JWT配置
+jwt:
+  secret: smartcity-jwt-secret-key-2024-secure-key-with-minimum-256-bits-length-required-by-hmac-sha-algorithm
+  expiration: 604800 # 7天
+
+
+
+# 日志配置
+logging:
+  level:
+    com.feibaodian.backend: debug
+    org.springframework.web: debug
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/smartcity.log
+
+# 应用自定义配置
+app:
+  upload:
+    resume-dir: ./uploads/resumes
+    image-dir: ./images
+  # 生产环境通过域名访问；本地调试可临时改回 http://localhost:8094/api
+  base-url: https://zhad.fbtohome.cn/api
+  admin:
+    # 管理员手机号白名单（逗号分隔），拥有这些手机号的用户可登录管理后台
+    phones: 13800138000
+    # 管理员最低 level 阈值，level >= 此值的用户可登录管理后台
+    min-level: 9

@@ -1,0 +1,292 @@
+<!--venue-booking.wxml - 三馆预约页面-->
+<view class="page">
+
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <!-- 标签页导航 -->
+    <view class="tabs-section">
+      <view class="tabs">
+        <view class="tab-item {{currentTab === 0 ? 'active' : ''}}" 
+              bindtap="switchTab" data-index="0">
+          场馆预约
+        </view>
+        <view class="tab-item {{currentTab === 1 ? 'active' : ''}}" 
+              bindtap="switchTab" data-index="1">
+          我的预约
+        </view>
+      </view>
+    </view>
+
+    <!-- 场馆预约内容 -->
+    <view class="content-section" wx:if="{{currentTab === 0}}">
+      <!-- 快速预约卡片 -->
+      <view class="quick-booking-card">
+        <view class="card-title">
+            <text class="title-text">快速预约</text>
+            <text class="title-desc">选择日期和场馆快速预约</text>
+          </view>
+          <view class="quick-form">
+            <view class="form-row">
+              <view class="form-item">
+                <text class="form-label">预约日期</text>
+              <picker mode="date" 
+                      value="{{selectedDate}}" 
+                      start="{{today}}" 
+                      end="{{maxDate}}" 
+                      bindchange="onDateChange">
+                <view class="picker-wrapper">
+                    <text class="picker-text">{{selectedDate || '请选择日期'}}</text>
+                  <text class="picker-arrow">›</text>
+                  </view>
+                </picker>
+              </view>
+              <view class="form-item">
+                <text class="form-label">预约场馆</text>
+              <picker range="{{venueNames}}" 
+                      value="{{selectedVenueIndex}}" 
+                      bindchange="onVenueChange">
+                <view class="picker-wrapper">
+                    <text class="picker-text">{{selectedVenueIndex >= 0 ? venueNames[selectedVenueIndex] : '请选择场馆'}}</text>
+                  <text class="picker-arrow">›</text>
+                  </view>
+                </picker>
+            </view>
+          </view>
+          <button class="quick-booking-btn" bindtap="quickBooking">立即预约</button>
+          </view>
+        </view>
+
+        <!-- 三馆列表 -->
+        <view class="venues-section">
+        <view class="section-title">三馆介绍</view>
+        <view class="venues-list">
+          <view class="venue-card" 
+                wx:for="{{venues}}" 
+                wx:key="id"
+                bindtap="viewVenueDetail"
+                data-venue="{{item}}">
+            <view class="venue-info">
+              <view class="venue-header">
+                <text class="venue-name">{{item.name}}</text>
+                <view class="venue-status status-{{item.status}}">
+                  <text class="status-text">{{item.statusText}}</text>
+                </view>
+                </view>
+                <text class="venue-desc">{{item.description}}</text>
+                <view class="venue-details">
+                <text class="detail-item">📍 {{item.address}}</text>
+                <text class="detail-item">⏰ {{item.openTime}}</text>
+                <text class="detail-item">📞 {{item.phone}}</text>
+                </view>
+                <view class="venue-facilities">
+                <text class="facility-tag" 
+                      wx:for="{{item.facilities}}" 
+                      wx:key="*this"
+                      wx:for-item="facility">{{facility}}</text>
+                </view>
+              <view class="venue-actions">
+                <button class="action-btn secondary" 
+                        bindtap="viewVenueDetail" 
+                        data-venue="{{item}}"
+                        catchtap="true">详细信息</button>
+                <button class="action-btn primary" 
+                        wx:if="{{item.status === 'open'}}"
+                        bindtap="bookVenue" 
+                        data-venue="{{item}}"
+                        catchtap="true">立即预约</button>
+                <button class="action-btn disabled" 
+                        wx:else 
+                        disabled>{{item.statusText}}</button>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 我的预约内容 -->
+    <view class="content-section" wx:if="{{currentTab === 1}}">
+        <!-- 预约记录列表 -->
+        <view class="bookings-list">
+        <view class="booking-card" 
+              wx:for="{{bookingsList}}" 
+              wx:key="id">
+            <!-- 场馆名 + 状态标签 -->
+            <view class="booking-header">
+                <text class="booking-venue">{{item.venueName}}</text>
+                <view class="status-badge status-{{item.status}}">
+                  <text class="status-text">{{item.statusText}}</text>
+                </view>
+            </view>
+          <view class="booking-info">
+            <text class="booking-time">📅 {{item.bookingDate}} {{item.timeSlot}}</text>
+            <text class="booking-people">👥 {{item.peopleCount}}人</text>
+            <text class="booking-phone">📞 {{item.phone}}</text>
+            <text class="booking-purpose" wx:if="{{item.purpose}}">📝 {{item.purpose}}</text>
+              </view>
+          <view class="booking-footer">
+              <text class="booking-number">预约号：{{item.bookingNumber}}</text>
+            <view class="booking-actions">
+              <!-- 待确认可取消 -->
+              <button class="booking-btn cancel-btn" 
+                      wx:if="{{item.status === 'PENDING'}}" 
+                      catchtap="cancelBooking" 
+                      data-booking="{{item}}">取消</button>
+              <!-- 已确认/已取消/已完成可删除 -->
+              <button class="booking-btn delete-btn"
+                      wx:if="{{item.status === 'CONFIRMED' || item.status === 'CANCELLED' || item.status === 'COMPLETED'}}"
+                      catchtap="deleteBooking"
+                      data-booking="{{item}}">删除</button>
+              <button class="booking-btn detail-btn" 
+                      catchtap="viewBookingDetail" 
+                      data-booking="{{item}}">详情</button>
+            </view>
+          </view>
+        </view>
+        
+        <!-- 空状态 -->
+        <view class="empty-state" wx:if="{{bookingsList.length === 0}}">
+          <text class="empty-icon">📅</text>
+          <text class="empty-text">暂无预约记录</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部间距 -->
+    <view class="bottom-spacing"></view>
+          </scroll-view>
+        </view>
+
+<!-- 预约详情弹窗 -->
+<view class="booking-modal" wx:if="{{showDetailModal}}" bindtap="hideDetailModal">
+  <view class="modal-content detail-modal-content" catchtap="true">
+    <view class="modal-header">
+      <text class="modal-title">预约详情</text>
+      <text class="modal-close" bindtap="hideDetailModal">×</text>
+    </view>
+    <view class="modal-body" wx:if="{{currentDetail}}">
+      <!-- 预约结果横幅 -->
+      <view class="result-banner result-{{currentDetail.status}}">
+        <text class="result-icon">{{currentDetail.status === 'CONFIRMED' ? '✅' : currentDetail.status === 'CANCELLED' ? '❌' : currentDetail.status === 'COMPLETED' ? '🎉' : '⏳'}}</text>
+        <view class="result-text-wrap">
+          <text class="result-title">{{currentDetail.status === 'CONFIRMED' ? '预约成功' : currentDetail.status === 'CANCELLED' ? '预约已取消' : currentDetail.status === 'COMPLETED' ? '已完成' : '等待确认中'}}</text>
+          <text class="result-desc">{{currentDetail.status === 'CONFIRMED' ? '管理员已确认，请按时前往' : currentDetail.status === 'PENDING' ? '请等待管理员确认' : ''}}</text>
+        </view>
+      </view>
+
+      <!-- 详细信息 -->
+      <view class="detail-rows">
+        <view class="detail-row">
+          <text class="detail-label">场馆</text>
+          <text class="detail-value">{{currentDetail.venueName}}</text>
+        </view>
+        <view class="detail-row">
+          <text class="detail-label">预约日期</text>
+          <text class="detail-value">{{currentDetail.bookingDate}}</text>
+        </view>
+        <view class="detail-row">
+          <text class="detail-label">时间段</text>
+          <text class="detail-value">{{currentDetail.timeSlot}}</text>
+        </view>
+        <view class="detail-row">
+          <text class="detail-label">预约人数</text>
+          <text class="detail-value">{{currentDetail.peopleCount}}人</text>
+        </view>
+        <view class="detail-row">
+          <text class="detail-label">联系电话</text>
+          <text class="detail-value">{{currentDetail.phone}}</text>
+        </view>
+        <view class="detail-row" wx:if="{{currentDetail.purpose}}">
+          <text class="detail-label">使用目的</text>
+          <text class="detail-value">{{currentDetail.purpose}}</text>
+        </view>
+        <view class="detail-row">
+          <text class="detail-label">预约编号</text>
+          <text class="detail-value detail-number">{{currentDetail.bookingNumber}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="modal-footer">
+      <!-- 待确认可取消 -->
+      <button class="modal-btn danger"
+              wx:if="{{currentDetail && currentDetail.status === 'PENDING'}}"
+              catchtap="cancelFromDetail">取消预约</button>
+      <!-- 已确认可删除 -->
+      <button class="modal-btn danger"
+              wx:if="{{currentDetail && (currentDetail.status === 'CONFIRMED' || currentDetail.status === 'CANCELLED' || currentDetail.status === 'COMPLETED')}}"
+              catchtap="deleteFromDetail">删除记录</button>
+      <button class="modal-btn secondary" bindtap="hideDetailModal">关闭</button>
+    </view>
+  </view>
+</view>
+
+<!-- 预约弹窗 -->
+<view class="booking-modal" wx:if="{{showBookingModal}}" bindtap="hideBookingModal">
+  <view class="modal-content" catchtap="true">
+    <view class="modal-header">
+      <text class="modal-title">预约 {{selectedVenue.name}}</text>
+      <text class="modal-close" bindtap="hideBookingModal">×</text>
+    </view>
+    
+    <view class="modal-body">
+      <view class="form-group">
+        <text class="form-label">预约日期</text>
+        <picker mode="date" 
+                value="{{bookingForm.date}}" 
+                start="{{today}}" 
+                end="{{maxDate}}" 
+                bindchange="onBookingDateChange">
+          <view class="picker-wrapper">
+            <text class="picker-text">{{bookingForm.date || '请选择日期'}}</text>
+            <text class="picker-arrow">›</text>
+          </view>
+        </picker>
+        </view>
+
+      <view class="form-group">
+        <text class="form-label">时间段</text>
+        <view class="time-slots">
+          <view class="time-slot {{bookingForm.timeSlot === item.value ? 'selected' : ''}} {{!item.available ? 'disabled' : ''}}"
+                wx:for="{{timeSlots}}"
+                wx:key="value"
+                bindtap="selectTimeSlot"
+                data-slot="{{item}}">
+            <text class="slot-text">{{item.label}}</text>
+          </view>
+                  </view>
+                </view>
+      
+      <view class="form-group">
+        <text class="form-label">预约人数</text>
+        <view class="people-counter">
+          <text class="counter-btn" bindtap="changePeopleCount" data-type="minus">-</text>
+          <text class="counter-number">{{bookingForm.peopleCount}}</text>
+          <text class="counter-btn" bindtap="changePeopleCount" data-type="plus">+</text>
+                </view>
+              </view>
+      
+      <view class="form-group">
+        <text class="form-label">联系电话</text>
+        <input class="form-input" 
+               placeholder="请输入手机号" 
+               type="number"
+               maxlength="11"
+               value="{{bookingForm.phone}}"
+               bindinput="onPhoneInput" />
+            </view>
+      
+      <view class="form-group">
+        <text class="form-label">使用目的（选填）</text>
+        <input class="form-input" 
+               placeholder="请简述使用目的" 
+               value="{{bookingForm.purpose}}"
+               bindinput="onPurposeInput" />
+        </view>
+    </view>
+    
+    <view class="modal-footer">
+      <button class="modal-btn secondary" bindtap="hideBookingModal">取消</button>
+      <button class="modal-btn primary" bindtap="confirmBooking">确认预约</button>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "养老服务",
+  "backgroundColor": "#f5f7fa",
+  "enablePullDownRefresh": true,
+  "onReachBottomDistance": 50
+}

@@ -1,0 +1,8 @@
+<!--webview.wxml-->
+<view class="page">
+  <!-- 自定义导航栏 -->
+  <navigation-bar title="{{pageTitle}}" back="{{true}}"></navigation-bar>
+  
+  <!-- Web视图 -->
+  <web-view src="{{webUrl}}"></web-view>
+</view>

@@ -1,0 +1,82 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/profile/profile",
+    "pages/profile-edit/profile-edit",
+    "pages/profile/settings/settings",
+    "pages/profile/feedback/feedback",
+    "pages/profile/card-wallet/card-wallet",
+    "pages/profile/my-points/my-points",
+    "pages/services/services",
+    "pages/services/elderly-care/elderly-care",
+    "pages/services/elderly-care/appointment/appointment",
+    "pages/services/elderly-care/appointment-records/appointment-records",
+    "pages/services/housekeeping/housekeeping",
+    "pages/services/housekeeping/booking/booking",
+    "pages/services/children-vaccine/children-vaccine",
+    "pages/services/children-vaccine/application-records/application-records",
+    "pages/services/insurance/insurance",
+    "pages/services/recruitment/recruitment",
+    "pages/services/recruitment/job-detail",
+    "pages/services/recruitment/publish-job/publish-job",
+    "pages/services/recruitment/compliance/compliance",
+    "pages/services/recruitment/application-detail/application-detail",
+    "pages/services/town-culture/town-culture",
+    "pages/services/legal/legal",
+    "pages/services/legal/article-detail/article-detail",
+    "pages/services/legal/category-detail/category-detail",
+    "pages/services/anti-fraud/anti-fraud",
+    "pages/services/venue-booking/venue-booking",
+    "pages/services/venue-booking/venue-detail/venue-detail",
+    "pages/webview/webview",
+    "pages/news/news",
+    "pages/news/detail/detail",
+    "pages/logs/logs"
+  ],
+  "tabBar": {
+    "color": "#7A7E83",
+    "selectedColor": "#1296db",
+    "borderStyle": "black",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "iconPath": "images/index.png",
+        "selectedIconPath": "images/index-active.png",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/services/services",
+        "iconPath": "images/services.png",
+        "selectedIconPath": "images/services-active.png",
+        "text": "服务"
+      },
+      {
+        "pagePath": "pages/news/news",
+        "iconPath": "images/news.png",
+        "selectedIconPath": "images/news-active.png",
+        "text": "资讯"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "iconPath": "images/profile.png",
+        "selectedIconPath": "images/profile-active.png",
+        "text": "我的"
+      }
+    ]
+  },
+  "window": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "智慧城市",
+    "navigationBarBackgroundColor": "#1296db",
+    "backgroundColor": "#eeeeee"
+  },
+  "componentFramework": "glass-easel",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于显示附近场馆距离信息"
+    }
+  }
+}

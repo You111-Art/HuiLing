@@ -1,0 +1,100 @@
+<!--card-wallet.wxml-->
+<view class="page">
+  <!-- 自定义导航栏 -->
+  <view class="custom-navbar">
+    <view class="navbar-content">
+      <view class="navbar-left" bindtap="goBack">
+        <text class="back-icon">‹</text>
+      </view>
+      <text class="navbar-title">我的卡包</text>
+      <view class="navbar-right"></view>
+    </view>
+  </view>
+  
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <view class="container">
+      <!-- 卡片列表 -->
+      <view class="cards-section">
+        <view class="section-header">
+          <text class="section-title">电子证照</text>
+          <text class="card-count">{{cards.length}}张</text>
+        </view>
+        
+        <view class="cards-list" style="width: 717rpx; display: flex; box-sizing: border-box">
+          <view class="card-item" 
+                wx:for="{{cards}}" 
+                wx:key="id"
+                bindtap="viewCard" 
+                data-card="{{item}}" style="width: 718rpx; display: block; box-sizing: border-box; left: 0rpx; top: 0rpx">
+            <view class="card-content">
+              <view class="card-header">
+                <image class="card-icon" src="{{item.icon}}"></image>
+                <view class="card-info">
+                  <text class="card-name">{{item.name}}</text>
+                  <text class="card-desc">{{item.desc}}</text>
+                </view>
+                <view class="card-status {{item.status}}">
+                  <text class="status-text">{{item.statusText}}</text>
+                </view>
+              </view>
+              
+              <view class="card-details" wx:if="{{item.details}}">
+                <view class="detail-item" wx:for="{{item.details}}" wx:key="label" wx:for-item="detail">
+                  <text class="detail-label">{{detail.label}}：</text>
+                  <text class="detail-value">{{detail.value}}</text>
+                </view>
+              </view>
+            </view>
+            
+            <view class="card-actions">
+              <text class="action-text">查看详情</text>
+              <text class="arrow">></text>
+            </view>
+          </view>
+        </view>
+      </view>
+      
+      <!-- 添加证照 -->
+      <view class="add-section">
+        <view class="section-header">
+          <text class="section-title">添加证照</text>
+        </view>
+        
+        <view class="add-options" style="width: 717rpx; display: flex; box-sizing: border-box">
+          <view class="add-item" 
+                wx:for="{{addOptions}}" 
+                wx:key="type"
+                bindtap="addCard" 
+                data-type="{{item.type}}">
+            <view class="add-icon-wrapper">
+              <image class="add-icon" src="{{item.icon}}"></image>
+            </view>
+            <view class="add-content">
+              <text class="add-name">{{item.name}}</text>
+              <text class="add-desc">{{item.desc}}</text>
+            </view>
+            <text class="add-arrow">+</text>
+          </view>
+        </view>
+      </view>
+      
+      <!-- 使用说明 -->
+      <view class="help-section">
+        <view class="section-header">
+          <text class="section-title">使用说明</text>
+        </view>
+        
+        <view class="help-content" style="width: 717rpx; display: block; box-sizing: border-box">
+          <view class="help-item" wx:for="{{helpItems}}" wx:key="title">
+            <view class="help-icon">{{item.icon}}</view>
+            <view class="help-text">
+              <text class="help-title">{{item.title}}</text>
+              <text class="help-desc">{{item.desc}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+</view>

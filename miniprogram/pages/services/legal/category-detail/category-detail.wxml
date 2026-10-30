@@ -1,0 +1,93 @@
+<!--category-detail.wxml-->
+<view class="page">
+  <!-- 自定义导航栏 -->
+  <navigation-bar title="{{categoryInfo.name}}" show-back="true"></navigation-bar>
+  
+  <!-- 头部区域 -->
+  <view class="header-section">
+    <!-- 背景装饰 -->
+    <view class="header-bg">
+      <view class="bg-circle circle-1"></view>
+      <view class="bg-circle circle-2"></view>
+    </view>
+    
+    <!-- 分类信息 -->
+    <view class="header-content">
+      <view class="category-title">{{categoryInfo.name}}</view>
+      <view class="category-desc">{{categoryInfo.description}}</view>
+    </view>
+  </view>
+
+  <!-- 内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <!-- 分类介绍 -->
+    <view class="intro-card">
+      <view class="card-title">领域介绍</view>
+      <view class="intro-content">
+        <view class="intro-text">{{categoryInfo.introduction}}</view>
+        <view class="key-points">
+          <view class="points-title">重点关注</view>
+          <view class="point-item" wx:for="{{categoryInfo.keyPoints}}" wx:key="*this">
+            <text class="point-bullet">•</text>
+            <text class="point-text">{{item}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 文章列表 -->
+    <view class="articles-card">
+      <view class="card-title">相关文章</view>
+      <view class="articles-list">
+        <view class="article-item" wx:for="{{categoryArticles}}" wx:key="id" bindtap="viewArticle" data-id="{{item.id}}">
+          <view class="article-main">
+            <view class="article-title">{{item.title}}</view>
+            <view class="article-summary">{{item.summary}}</view>
+            <view class="article-footer">
+              <view class="article-meta">
+                <text class="publish-time">{{item.publishTime}}</text>
+                <text class="read-count">{{item.readCount}}次阅读</text>
+              </view>
+              <view class="article-tags" wx:if="{{item.tags}}">
+                <text class="tag-item" wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+              </view>
+            </view>
+          </view>
+          <view class="article-arrow">›</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 常见问题 -->
+    <view class="faq-card">
+      <view class="card-title">常见问题</view>
+      <view class="faq-list">
+        <view class="faq-item" wx:for="{{categoryInfo.faqs}}" wx:key="question" bindtap="toggleFaq" data-index="{{index}}">
+          <view class="faq-question">
+            <text class="question-text">{{item.question}}</text>
+            <text class="expand-icon {{item.expanded ? 'expanded' : ''}}">▼</text>
+          </view>
+          <view class="faq-answer {{item.expanded ? 'show' : ''}}">
+            <text class="answer-text">{{item.answer}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 法律条文 -->
+    <view class="law-card" wx:if="{{categoryInfo.laws && categoryInfo.laws.length > 0}}">
+      <view class="card-title">相关法律条文</view>
+      <view class="law-list">
+        <view class="law-item" wx:for="{{categoryInfo.laws}}" wx:key="title">
+          <view class="law-title">{{item.title}}</view>
+          <view class="law-articles">
+            <view class="law-article" wx:for="{{item.articles}}" wx:for-item="article" wx:key="*this">
+              <text class="article-number">第{{article.number}}条</text>
+              <text class="article-content">{{article.content}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+</view>

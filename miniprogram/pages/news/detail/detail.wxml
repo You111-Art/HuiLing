@@ -1,0 +1,66 @@
+<!--detail.wxml-->
+<view class="page">
+  <!-- 顶部蓝色区域 -->
+  <view class="header-section">
+    <!-- 导航栏 -->
+    <view class="navbar">
+      <view class="navbar-content">
+        <view class="back-btn" bindtap="goBack">
+          <text class="back-text">‹</text>
+        </view>
+        <text class="navbar-title">资讯详情</text>
+        <view class="navbar-placeholder"></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <view class="content-wrapper">
+      <!-- 新闻头部 -->
+      <view class="news-header">
+        <!-- 分类标签 -->
+        <view class="category-tag">{{newsDetail.category}}</view>
+        
+        <!-- 标题 -->
+        <text class="news-title">{{newsDetail.title}}</text>
+        
+        <!-- 元信息 -->
+        <view class="news-meta">
+          <text class="news-source">{{newsDetail.source}}</text>
+        </view>
+      </view>
+
+
+      <!-- 新闻内容 -->
+      <view class="news-content">
+        <!-- 摘要 -->
+        <view class="news-summary">{{newsDetail.summary}}</view>
+        
+        <!-- 正文 -->
+        <view class="news-body">
+          <text class="content-text">{{newsDetail.content}}</text>
+        </view>
+      </view>
+
+      <!-- 相关推荐 -->
+      <view class="related-section" wx:if="{{relatedNews.length > 0}}">
+        <view class="section-title">相关推荐</view>
+        <view class="related-list">
+          <view class="related-item" 
+                wx:for="{{relatedNews}}" 
+                wx:key="id" 
+                bindtap="onRelatedTap" 
+                data-id="{{item.id}}">
+            <view class="related-content">
+              <text class="related-title">{{item.title}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 底部间距 -->
+      <view class="bottom-spacing"></view>
+    </view>
+  </scroll-view>
+</view>

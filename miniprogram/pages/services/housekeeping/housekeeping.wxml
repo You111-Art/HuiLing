@@ -1,0 +1,231 @@
+<!--housekeeping.wxml-->
+<view class="page">
+
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false" 
+               refresher-enabled="true" refresher-triggered="{{loading}}" bindrefresherrefresh="refreshData">
+    <!-- 标签页 -->
+    <view class="tabs-section">
+      <view class="tabs-container">
+        <view 
+          class="tab-item {{currentTab === index ? 'active' : ''}}"
+          wx:for="{{tabs}}"
+          wx:key="index"
+          bindtap="onTabChange"
+          data-index="{{index}}"
+        >
+          {{item.name}}
+        </view>
+      </view>
+    </view>
+
+    <!-- 家政公司列表 -->
+    <view wx:if="{{currentTab === 0}}" class="content-section">
+      <!-- 加载状态 -->
+      <view wx:if="{{companiesLoading}}" class="loading-section">
+        <view class="loading-text">正在加载家政公司数据...</view>
+      </view>
+      
+      <!-- 空状态 -->
+      <view wx:elif="{{housekeepingCompanies.length === 0}}" class="empty-section">
+        <text class="empty-icon">🏠</text>
+        <text class="empty-title">暂无家政公司</text>
+        <text class="empty-desc">请稍后再试或联系客服</text>
+        <view class="empty-actions">
+          <view class="empty-btn" bindtap="refreshAllData">
+            <text class="btn-text">重新加载</text>
+          </view>
+          <view class="empty-btn" bindtap="forceRefreshData">
+            <text class="btn-text">强制刷新</text>
+          </view>
+        </view>
+      </view>
+      
+      <view wx:else class="company-list">
+        <view 
+          class="company-card"
+          wx:for="{{housekeepingCompanies}}"
+          wx:key="id"
+          bindtap="onCompanyTap"
+          data-company="{{item}}"
+        >
+          <view class="company-header">
+            <view class="company-info">
+              <view class="company-name-row">
+                <text class="company-name">{{item.name}}</text>
+                <view class="verified-badge" wx:if="{{item.verified}}">
+                  <text class="badge-text">已认证</text>
+                </view>
+              </view>
+              <view class="company-meta">
+                <text class="contact-person">{{item.contactPerson}}</text>
+                <text class="staff-count">{{item.staffCount}}人团队</text>
+              </view>
+              <view class="company-rating">
+                <text class="rating-star">⭐</text>
+                <text class="rating-score">{{item.rating}}</text>
+                <text class="order-count">({{item.orderCount}}单)</text>
+                <text class="hourly-rate">{{item.hourlyRate}}元/小时起</text>
+              </view>
+            </view>
+          </view>
+          
+          <view class="company-services">
+            <text class="service-tag" wx:for="{{item.services}}" wx:key="*this">{{item}}</text>
+          </view>
+          
+          <view class="company-details">
+            <view class="detail-row">
+              <text class="detail-icon">📍</text>
+              <text class="detail-text">{{item.address}}</text>
+            </view>
+            <view class="detail-row">
+              <text class="detail-icon">🕒</text>
+              <text class="detail-text">{{item.workTime}}</text>
+            </view>
+          </view>
+          
+          <view class="company-description">
+            <text class="desc-text">{{item.description}}</text>
+          </view>
+          
+          <view class="company-actions">
+            <view class="action-btn primary full-width" bindtap="bookCompanyService" data-company="{{item}}">
+              <text class="btn-text">立即预约</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 服务人员 -->
+    <view wx:elif="{{currentTab === 1}}" class="content-section">
+      <!-- 加载状态 -->
+      <view wx:if="{{providersLoading}}" class="loading-section">
+        <view class="loading-text">正在加载服务人员数据...</view>
+      </view>
+      
+      <!-- 空状态 -->
+      <view wx:elif="{{serviceProviders.length === 0}}" class="empty-section">
+        <text class="empty-icon">👥</text>
+        <text class="empty-title">暂无服务人员</text>
+        <text class="empty-desc">请稍后再试或联系客服</text>
+        <view class="empty-btn" bindtap="refreshAllData">
+          <text class="btn-text">重新加载</text>
+        </view>
+      </view>
+      
+      <view wx:else class="provider-list">
+        <view 
+          class="provider-card"
+          wx:for="{{serviceProviders}}"
+          wx:key="id"
+          data-provider="{{item}}"
+        >
+          <!-- 服务人员头部信息 -->
+          <view class="provider-header" bindtap="onProviderTap" data-provider="{{item}}">
+            <view class="provider-info">
+              <view class="provider-name-row">
+                <text class="provider-name">{{item.name}}</text>
+                <view class="provider-rating">
+                  <text class="rating-star">⭐</text>
+                  <text class="rating-score">{{item.rating}}</text>
+                </view>
+              </view>
+              <view class="provider-meta">
+                <text class="meta-item">{{item.age}}岁</text>
+                <text class="meta-separator">·</text>
+                <text class="meta-item">{{item.experience}}经验</text>
+                <text class="meta-separator">·</text>
+                <text class="meta-item">{{item.orderCount}}单</text>
+                <text wx:if="{{item.available}}" class="status-text available">在线</text>
+                <text wx:else class="status-text busy">忙碌</text>
+              </view>
+              <view class="provider-specialty">{{item.specialty}}</view>
+            </view>
+            <view class="provider-price-section">
+              <text class="price-label">起步价</text>
+              <text class="provider-price">{{item.price}}</text>
+            </view>
+          </view>
+          
+          <!-- 服务标签 -->
+          <view class="provider-tags">
+            <text class="tag" wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tag">{{tag}}</text>
+          </view>
+          
+          <!-- 操作按钮 -->
+          <view class="provider-actions">
+            <view class="action-btn primary full-width" bindtap="bookProvider" data-provider="{{item}}">
+              <text class="btn-text">立即预约</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 我的预约 -->
+    <view wx:elif="{{currentTab === 2}}" class="content-section">
+      <view class="booking-list" wx:if="{{myAppointments.length > 0}}">
+        <view 
+          class="booking-card"
+          wx:for="{{myAppointments}}"
+          wx:key="id"
+          bindtap="viewAppointment"
+          data-appointment="{{item}}"
+        >
+          <view class="booking-header">
+            <view class="booking-info">
+              <text class="booking-title">{{item.serviceName}}</text>
+              <text class="booking-time">{{item.appointmentTime}}</text>
+            </view>
+            <view class="booking-status status-{{item.status}}">
+              <text class="status-text">{{item.statusText}}</text>
+            </view>
+          </view>
+          <view class="booking-details">
+            <view class="detail-row">
+              <text class="detail-label">服务人员：</text>
+              <text class="detail-value">{{item.providerName}}</text>
+            </view>
+            <view class="detail-row">
+              <text class="detail-label">服务地址：</text>
+              <text class="detail-value">{{item.address}}</text>
+            </view>
+            <view class="detail-row">
+              <text class="detail-label">服务费用：</text>
+              <text class="detail-value price">{{item.price}}</text>
+            </view>
+          </view>
+          <view class="booking-actions">
+            <view class="action-btn secondary" wx:if="{{item.status === 'pending'}}" 
+                  bindtap="cancelAppointment" data-appointment="{{item}}">
+              <text class="btn-text">取消预约</text>
+            </view>
+            <view class="action-btn primary" wx:if="{{item.status === 'completed'}}" 
+                  bindtap="rateService" data-appointment="{{item}}">
+              <text class="btn-text">评价</text>
+            </view>
+            <view class="action-btn primary" wx:if="{{item.status === 'confirmed'}}" 
+                  bindtap="contactProvider" data-appointment="{{item}}">
+              <text class="btn-text">联系服务人员</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      
+      <!-- 空状态 -->
+      <view class="empty-section" wx:else>
+        <text class="empty-icon">📋</text>
+        <text class="empty-title">暂无预约记录</text>
+        <text class="empty-desc">您还没有预约过家政服务</text>
+        <view class="empty-btn" bindtap="onTabChange" data-index="0">
+          <text class="btn-text">去预约</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部间距 -->
+    <view class="bottom-spacing"></view>
+  </scroll-view>
+</view>

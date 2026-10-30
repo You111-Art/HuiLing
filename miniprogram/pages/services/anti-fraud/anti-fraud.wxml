@@ -1,0 +1,154 @@
+<!--anti-fraud.wxml - 反诈宣传页面-->
+<view class="page">
+  <!-- 顶部蓝色区域 -->
+  <view class="header-section">
+    <!-- 搜索栏 -->
+    <view class="search-section">
+      <view class="search-box">
+        <image class="search-icon" src="/images/search.png" mode="aspectFit"></image>
+        <input 
+          class="search-input" 
+          placeholder="搜索诈骗类型、防骗知识..." 
+          value="{{searchText}}" 
+          bindinput="onSearchInput" 
+        />
+      </view>
+    </view>
+  </view>
+
+  <!-- 标签页导航 -->
+  <view class="tabs-section">
+    <view class="tabs-scroll">
+      <view 
+        class="tab-item {{activeTab === 0 ? 'active' : ''}}" 
+        bindtap="switchTab" 
+        data-index="0"
+      >
+        防骗知识
+      </view>
+      <view 
+        class="tab-item {{activeTab === 1 ? 'active' : ''}}" 
+        bindtap="switchTab" 
+        data-index="1"
+      >
+        诈骗案例
+      </view>
+    </view>
+  </view>
+
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+
+    
+    <!-- 防骗知识 -->
+    <view class="tab-content" wx:if="{{activeTab === 0}}">
+      <!-- 紧急提醒横幅 -->
+      <view class="urgent-alert-card">
+        <view class="alert-header">
+          <view class="alert-left">
+            <text class="alert-icon">🚨</text>
+            <text class="alert-title">紧急提醒</text>
+          </view>
+          <text class="alert-live">LIVE</text>
+        </view>
+        <text class="alert-content">近期高发诈骗类型：冒充公检法诈骗、网络刷单诈骗、虚假投资理财诈骗。请提高警惕！</text>
+        <view class="alert-actions">
+          <button class="hotline-btn" bindtap="callHotline">
+            <text class="btn-icon">🆘</text>
+            <text>96110</text>
+          </button>
+        </view>
+      </view>
+
+
+      <!-- 防骗分类 -->
+      <view class="fraud-categories-card">
+        <view class="section-header">
+          <text class="section-title">诈骗类型分析</text>
+          <text class="section-subtitle">了解诈骗手段，提高防范意识</text>
+        </view>
+        <view class="category-grid">
+          <view class="category-item" wx:for="{{fraudCategories}}" wx:key="id" bindtap="onCategoryTap" data-category="{{item}}">
+            <view class="category-header">
+              <view class="risk-badge risk-{{item.riskLevel}}">{{item.riskLevel === 'critical' ? '极高' : item.riskLevel === 'high' ? '高危' : '中等'}}</view>
+            </view>
+            <text class="category-name">{{item.name}}</text>
+            <text class="category-desc">{{item.description}}</text>
+            <view class="category-stats">
+              <text class="case-count">案例：{{item.caseCount}}起</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 防骗技巧 -->
+      <view class="fraud-tips-card">
+        <view class="section-header">
+          <text class="section-title">防骗技巧指南</text>
+          <text class="section-subtitle">掌握这些技巧，远离诈骗陷阱</text>
+        </view>
+        <view class="tips-grid">
+          <view class="tip-item" wx:for="{{fraudTips}}" wx:key="id" bindtap="viewTipDetail" data-tip="{{item}}">
+            <view class="tip-header">
+              <text class="tip-icon">{{item.icon}}</text>
+              <view class="tip-info">
+                <text class="tip-title">{{item.title}}</text>
+                <text class="tip-category">{{item.category}}</text>
+              </view>
+              <view class="tip-level level-{{item.riskLevel}}">{{item.riskLevel === 'critical' ? '关键' : item.riskLevel === 'high' ? '重要' : '一般'}}</view>
+            </view>
+            <text class="tip-desc">{{item.description}}</text>
+            <view class="tip-actions">
+              <button class="detail-btn" bindtap="viewTipDetail" data-tip="{{item}}">查看详情</button>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 诈骗案例 -->
+    <view class="tab-content" wx:if="{{activeTab === 1}}">
+
+      <!-- 案例筛选 -->
+      <view class="case-filter-card">
+        <scroll-view class="filter-scroll" scroll-x="true" show-scrollbar="false">
+          <view wx:for="{{caseTypeFilters}}" wx:key="value"
+                class="filter-item {{selectedCaseType === item.value ? 'active' : ''}}"
+                bindtap="filterCasesByType" data-type="{{item.value}}">{{item.label}}</view>
+        </scroll-view>
+      </view>
+
+      <!-- 案例列表 -->
+      <view class="loading-state" wx:if="{{caseLoading && filteredCases.length === 0}}">
+        <text class="loading-text">加载中...</text>
+      </view>
+      <view class="empty-state" wx:elif="{{!caseLoading && filteredCases.length === 0}}">
+        <text class="empty-text">暂无案例数据</text>
+      </view>
+      <view class="cases-grid" wx:else>
+        <view class="case-card" wx:for="{{filteredCases}}" wx:key="id" bindtap="viewCaseDetail" data-case-item="{{item}}">
+          <view class="case-header">
+            <view class="case-type type-{{item.typeClass || 'default'}}">{{item.fraudType}}</view>
+            <view class="risk-level risk-{{item.riskLevel}}">{{item.riskLevel === 'critical' ? '极高风险' : item.riskLevel === 'high' ? '高风险' : '中等风险'}}</view>
+          </view>
+          <text class="case-title">{{item.title}}</text>
+          <text class="case-summary">{{item.summary}}</text>
+          <view class="case-info">
+            <text class="case-amount">{{item.amount}}</text>
+            <text class="case-location">📍 {{item.location}}</text>
+          </view>
+          <view class="case-actions">
+            <button class="detail-btn" bindtap="viewCaseDetail" data-case-item="{{item}}">查看详情</button>
+          </view>
+        </view>
+        <!-- 加载更多 -->
+        <view class="load-more" wx:if="{{caseLoading}}"><text class="load-more-text">加载中...</text></view>
+        <view class="load-more" wx:elif="{{!caseHasMore}}"><text class="load-more-text">已加载全部</text></view>
+      </view>
+    </view>
+
+    <!-- 底部间距 -->
+    <view class="bottom-spacing"></view>
+  </scroll-view>
+
+</view>

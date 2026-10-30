@@ -1,0 +1,178 @@
+<!--profile.wxml-->
+<view class="page">
+  <!-- 顶部蓝色渐变背景区域 -->
+  <view class="header-section">
+    <!-- 装饰圆（独立裁剪层，避免裁剪悬挂的功能卡片） -->
+    <view class="header-decorations">
+      <view class="header-decoration decoration-1"></view>
+      <view class="header-decoration decoration-2"></view>
+    </view>
+
+    <!-- 用户信息区域 -->
+    <view class="user-info">
+      <!-- 未登录状态 -->
+      <view class="user-login" wx:if="{{!hasUserInfo}}" bindtap="showLoginModal">
+        <view class="login-avatar-placeholder">
+          <text class="login-avatar-icon">👤</text>
+        </view>
+        <view class="login-hint">
+          <text class="login-title">点击登录</text>
+          <text class="login-subtitle">一键快捷登录，安全省心</text>
+        </view>
+        <view class="login-arrow">›</view>
+      </view>
+
+      <!-- 已登录状态 -->
+      <view class="user-profile" wx:else bindtap="editProfile">
+        <image class="user-avatar" src="{{userInfo.avatarUrl || userInfo.avatar || '/images/user-default.png'}}" mode="aspectFill" binderror="onAvatarError"></image>
+        <view class="user-info-text">
+          <text class="username">{{userInfo.nickName || userInfo.nickname || userInfo.realName || '用户'}}</text>
+          <text class="real-name" wx:if="{{userInfo.phone}}">{{userInfo.phone}}</text>
+          <text class="user-welcome" wx:else>欢迎回来，祝您生活愉快</text>
+        </view>
+        <view class="edit-badge">
+          <text class="edit-badge-text">编辑资料</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 功能卡片区域 -->
+    <view class="function-cards">
+      <view class="card-item" bindtap="onFunctionCardTap" data-type="profile">
+        <image class="card-icon" src="/images/edit.png"></image>
+        <text class="card-text">我的资料</text>
+      </view>
+      <view class="card-item" bindtap="onFunctionCardTap" data-type="messages">
+        <image class="card-icon" src="/images/messages.png"></image>
+        <text class="card-text">消息通知</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <view class="scroll-inner">
+    <!-- 底部菜单 -->
+    <view class="menu-panel">
+      <view class="menu-item" bindtap="onBottomMenuTap" data-type="share">
+        <view class="menu-icon blue-bg">
+          <image src="/images/share.png"></image>
+        </view>
+        <text class="menu-text">好友分享</text>
+      </view>
+      <view class="menu-item" bindtap="onBottomMenuTap" data-type="help">
+        <view class="menu-icon green-bg">
+          <image src="/images/help.png"></image>
+        </view>
+        <text class="menu-text">帮助中心</text>
+      </view>
+      <view class="menu-item" bindtap="onBottomMenuTap" data-type="feedback">
+        <view class="menu-icon orange-bg">
+          <image src="/images/feedback.png"></image>
+        </view>
+        <text class="menu-text">反馈建议</text>
+      </view>
+      <view class="menu-item" bindtap="onBottomMenuTap" data-type="about">
+        <view class="menu-icon purple-bg">
+          <image src="/images/about.png"></image>
+        </view>
+        <text class="menu-text">关于我们</text>
+      </view>
+    </view>
+
+        <!-- 底部版权信息 -->
+        <view class="footer-info">
+          <text class="footer-title">智慧安定</text>
+          <text class="footer-desc">让生活更便捷 · 让服务更贴心</text>
+        </view>
+
+        <!-- 退出登录按钮（固定在页面底部） -->
+        <view class="logout-section" wx:if="{{hasUserInfo}}">
+          <button class="logout-btn" bindtap="logout">
+            <text class="logout-text">退出登录</text>
+          </button>
+        </view>
+
+        <view class="bottom-spacing"></view>
+      </view>
+    </scroll-view>
+
+  <!-- 快捷登录弹窗 -->
+  <view class="login-modal" wx:if="{{showLogin}}" bindtap="hideLoginModal">
+    <view class="login-content" catchtap="stopPropagation">
+      <!-- 顶部渐变头部 -->
+      <view class="login-header-bg">
+        <view class="login-header">
+          <text class="login-title">快捷登录</text>
+          <text class="close-btn" bindtap="hideLoginModal">×</text>
+        </view>
+        <text class="login-desc">设置头像昵称并授权手机号，仅需两步</text>
+      </view>
+
+      <view class="login-form">
+        <!-- 步骤1：头像昵称 -->
+        <view class="step-label">
+          <text class="step-num">1</text>
+          <text class="step-text">设置头像和昵称</text>
+        </view>
+
+        <view class="avatar-nickname-row">
+          <view class="avatar-btn" bindtap="onChooseAvatarTap">
+            <image class="avatar-preview" src="{{avatarUrl}}" mode="aspectFill"></image>
+            <view class="avatar-edit-hint">
+              <text class="avatar-edit-icon">📷</text>
+            </view>
+          </view>
+          <view class="nickname-input-wrap">
+            <text class="nickname-icon">✏️</text>
+            <input class="nickname-input" type="nickname" placeholder="请输入昵称" placeholder-class="nickname-placeholder"
+                   value="{{nickName}}" bindinput="onNicknameInput" maxlength="20" />
+          </view>
+        </view>
+
+        <!-- 步骤2：手机号授权 -->
+        <view class="step-label">
+          <text class="step-num">2</text>
+          <text class="step-text">手机号快捷登录</text>
+        </view>
+
+        <button class="phone-btn {{hasPhone ? 'phone-btn-active' : ''}}" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber">
+          <text class="phone-btn-icon">{{hasPhone ? '✅' : '📱'}}</text>
+          <text class="phone-btn-text">{{hasPhone ? '手机号已授权' : '手机号快捷登录'}}</text>
+        </button>
+
+        <!-- 协议勾选（用户自主同意，不默认勾选） -->
+        <view class="agreement-check-row" bindtap="toggleAgreement">
+          <view class="agreement-checkbox {{agreedToTerms ? 'checked' : ''}}">
+            <text wx:if="{{agreedToTerms}}" class="check-mark">✓</text>
+          </view>
+          <view class="agreement-check-text">
+            <text>我已阅读并同意</text>
+            <text class="agreement-link" catchtap="showAgreement" data-type="user">《用户协议》</text>
+            <text>和</text>
+            <text class="agreement-link" catchtap="showAgreement" data-type="privacy">《隐私政策》</text>
+          </view>
+        </view>
+
+        <!-- 登录按钮 -->
+        <button class="login-btn {{logging ? 'login-btn-loading' : ''}}" bindtap="wechatLogin" disabled="{{logging || !agreedToTerms}}">
+          <text>{{logging ? '登录中...' : '登录'}}</text>
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 用户协议 / 隐私政策弹窗 -->
+  <view class="agreement-modal" wx:if="{{showAgreementModal}}" bindtap="hideAgreement">
+    <view class="agreement-content" catchtap="stopPropagation">
+      <view class="agreement-header">
+        <text class="agreement-title">{{agreementTitle}}</text>
+        <text class="close-btn" bindtap="hideAgreement">×</text>
+      </view>
+      <scroll-view class="agreement-body" scroll-y="true" show-scrollbar="false">
+        <text class="agreement-paragraph">{{agreementContent}}</text>
+      </scroll-view>
+      <button class="agreement-confirm-btn" bindtap="hideAgreement">我已阅读并同意</button>
+    </view>
+  </view>
+</view>

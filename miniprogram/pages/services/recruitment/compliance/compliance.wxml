@@ -1,0 +1,115 @@
+<!--compliance.wxml-->
+<view class="page">
+  <!-- 顶部蓝色区域 -->
+  <view class="header-section">
+    <!-- 导航栏 -->
+    <view class="navbar">
+      <view class="navbar-content" style="position: relative; left: 0rpx; top: 29rpx">
+        <text class="back-btn" bindtap="goBack">‹</text>
+        <text class="navbar-title">招聘信息发布合规条款</text>
+        <view class="placeholder"></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <view class="content-container">
+      <!-- 条款内容 -->
+      <view class="compliance-card">
+        <view class="section">
+          <view class="section-title">
+            <view class="title-icon">1</view>
+            <text class="title-text">招聘信息真实性</text>
+          </view>
+          <view class="section-content">
+            <view class="paragraph">1.1 发布者必须保证所发布的招聘信息真实、准确、合法，不得发布虚假信息。</view>
+            <view class="paragraph">1.2 发布的职位信息应当与实际招聘岗位相符，薪资待遇描述应当真实可信。</view>
+            <view class="paragraph">1.3 不得以招聘为名义，进行销售、传销、培训等活动。</view>
+          </view>
+        </view>
+        
+        <view class="section">
+          <view class="section-title">
+            <view class="title-icon">2</view>
+            <text class="title-text">禁止歧视</text>
+          </view>
+          <view class="section-content">
+            <view class="paragraph">2.1 招聘信息中不得包含对性别、年龄、民族、种族、宗教信仰等方面的歧视性内容。</view>
+            <view class="paragraph">2.2 不得设置与工作无关的限制性条件。</view>
+            <view class="paragraph">2.3 应当遵守国家关于平等就业的法律法规。</view>
+          </view>
+        </view>
+        
+        <view class="section">
+          <view class="section-title">
+            <view class="title-icon">3</view>
+            <text class="title-text">个人信息保护</text>
+          </view>
+          <view class="section-content">
+            <view class="paragraph">3.1 招聘方应当对收集的求职者个人信息严格保密。</view>
+            <view class="paragraph">3.2 未经求职者同意，不得将其个人信息用于招聘以外的其他用途。</view>
+            <view class="paragraph">3.3 应当采取必要措施保护求职者个人信息安全。</view>
+          </view>
+        </view>
+        
+        <view class="section">
+          <view class="section-title">
+            <view class="title-icon">4</view>
+            <text class="title-text">合法用工</text>
+          </view>
+          <view class="section-content">
+            <view class="paragraph">4.1 招聘单位应当遵守《劳动法》《劳动合同法》等法律法规。</view>
+            <view class="paragraph">4.2 不得招用未满16周岁的未成年人。</view>
+            <view class="paragraph">4.3 对于兼职工作，应当明确工作时间、报酬支付方式等内容。</view>
+          </view>
+        </view>
+        
+        <view class="section">
+          <view class="section-title">
+            <view class="title-icon">5</view>
+            <text class="title-text">平台管理</text>
+          </view>
+          <view class="section-content">
+            <view class="paragraph">5.1 平台有权对违反本条款的招聘信息进行下架处理。</view>
+            <view class="paragraph">5.2 对于多次违反规定的用户，平台有权限制或终止其使用权限。</view>
+            <view class="paragraph">5.3 用户应当配合平台进行必要的信息审核。</view>
+          </view>
+        </view>
+        
+        <view class="section">
+          <view class="section-title">
+            <view class="title-icon">6</view>
+            <text class="title-text">法律责任</text>
+          </view>
+          <view class="section-content">
+            <view class="paragraph">6.1 发布者应当对所发布信息的真实性、合法性负责。</view>
+            <view class="paragraph">6.2 因发布虚假信息或违法信息造成的一切后果由发布者自行承担。</view>
+            <view class="paragraph">6.3 如发布者行为涉嫌违法，平台将配合相关部门进行调查。</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 重要提示卡片 -->
+      <view class="notice-card">
+        <view class="notice-header">
+          <view class="notice-icon">⚠️</view>
+          <text class="notice-title">重要提示</text>
+        </view>
+        <view class="notice-content">
+          <text class="notice-text">请仔细阅读以上条款，点击"同意并返回"即表示您已完全理解并同意遵守所有条款内容。违反条款可能导致账户限制或法律责任。</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部间距 -->
+    <view class="bottom-spacing"></view>
+  </scroll-view>
+
+  <!-- 底部操作按钮 -->
+  <view class="bottom-actions">
+    <view class="action-btn primary" bindtap="agreeAndBack">
+      <text class="btn-text">同意并返回</text>
+    </view>
+  </view>
+</view>

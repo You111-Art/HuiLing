@@ -1,0 +1,178 @@
+<!--venue-detail.wxml - 场馆详情页面-->
+<view class="page">
+
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <!-- 场馆信息卡片 -->
+    <view class="venue-header-card">
+      <view class="venue-header">
+        <view class="venue-title">
+          <text class="venue-name">{{venue.name}}</text>
+          <text class="venue-type">{{venue.type}}</text>
+        </view>
+        <view class="venue-status status-{{venue.status}}">
+          <text class="status-text">{{venue.statusText}}</text>
+        </view>
+      </view>
+      <text class="venue-desc">{{venue.description}}</text>
+    </view>
+
+    <!-- 基本信息卡片 -->
+    <view class="info-card">
+      <view class="card-title">
+        <text class="title-text">基本信息</text>
+      </view>
+      <view class="info-list">
+        <view class="info-item">
+          <text class="info-icon">⏰</text>
+          <view class="info-content">
+            <text class="info-label">开放时间</text>
+            <text class="info-value">{{venue.openTime}}</text>
+          </view>
+        </view>
+        <view class="info-item">
+          <text class="info-icon">📍</text>
+          <view class="info-content">
+            <text class="info-label">场馆地址</text>
+            <text class="info-value">{{venue.address}}</text>
+          </view>
+        </view>
+        <view class="info-item" bindtap="makePhoneCall">
+          <text class="info-icon">📞</text>
+          <view class="info-content">
+            <text class="info-label">联系电话</text>
+            <text class="info-value phone-link">{{venue.phone}}</text>
+          </view>
+          <text class="info-arrow">›</text>
+        </view>
+        <view class="info-item">
+          <text class="info-icon">🏢</text>
+          <view class="info-content">
+            <text class="info-label">建筑规模</text>
+            <text class="info-value">{{venue.floors}}</text>
+          </view>
+        </view>
+        <view class="info-item">
+          <text class="info-icon">👥</text>
+          <view class="info-content">
+            <text class="info-label">接待容量</text>
+            <text class="info-value">{{venue.capacity}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 设施服务卡片 -->
+    <view class="facilities-card">
+      <view class="card-title">
+        <text class="title-text">设施服务</text>
+      </view>
+      <view class="facilities-grid">
+        <view class="facility-item" 
+              wx:for="{{venue.facilities}}" 
+              wx:key="name">
+          <text class="facility-icon">✓</text>
+          <text class="facility-name">{{item.name}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 特色服务卡片 -->
+    <view class="features-card">
+      <view class="card-title">
+        <text class="title-text">特色服务</text>
+      </view>
+      <view class="features-list">
+        <view class="feature-item" 
+              wx:for="{{venue.features}}" 
+              wx:key="text">
+          <view class="feature-icon">
+            <text class="icon-text">✨</text>
+          </view>
+          <text class="feature-text">{{item.text}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 参观须知卡片 -->
+    <view class="rules-card">
+      <view class="card-title">
+        <text class="title-text">参观须知</text>
+      </view>
+      <view class="rules-list">
+        <view class="rule-item" 
+              wx:for="{{venue.rules}}" 
+              wx:key="*this">
+          <text class="rule-number">{{index + 1}}</text>
+          <text class="rule-text">{{item}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 地图位置卡片 -->
+    <view class="map-card">
+      <view class="card-title">
+        <text class="title-text">地图位置</text>
+      </view>
+      <view class="map-container">
+        <map class="venue-map" 
+             latitude="{{venue.latitude || 35.5817}}" 
+             longitude="{{venue.longitude || 104.6264}}"
+             show-location="true"
+             bindtap="navigateToVenue">
+        </map>
+        <view class="map-footer">
+          <text class="map-address">{{venue.address}}</text>
+          <button class="navigate-btn" bindtap="navigateToVenue">
+            <text class="nav-icon">🧭</text>
+            <text class="nav-text">导航</text>
+          </button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 相关活动卡片 -->
+    <view class="activities-card" wx:if="{{relatedActivities.length > 0}}">
+      <view class="card-title">
+        <text class="title-text">相关活动</text>
+        <text class="title-more" bindtap="viewMoreActivities">查看更多</text>
+      </view>
+      <view class="activities-list">
+        <view class="activity-item" 
+              wx:for="{{relatedActivities}}" 
+              wx:key="id"
+              bindtap="viewActivityDetail" 
+              data-activity="{{item}}">
+          <view class="activity-content">
+            <text class="activity-title">{{item.title}}</text>
+            <text class="activity-date">📅 {{item.date}}</text>
+            <view class="activity-tags">
+              <text class="activity-tag">{{item.category}}</text>
+              <text class="activity-tag free" wx:if="{{item.isFree}}">免费</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部间距 -->
+    <view class="bottom-spacing"></view>
+  </scroll-view>
+
+  <!-- 底部操作栏 -->
+  <view class="bottom-actions">
+    <button class="action-btn secondary" bindtap="makePhoneCall">
+      <text class="btn-icon">📞</text>
+      <text class="btn-text">电话咨询</text>
+    </button>
+    <button class="action-btn primary" 
+            wx:if="{{venue.status === 'open'}}" 
+            bindtap="bookVenue">
+      <text class="btn-icon">📅</text>
+      <text class="btn-text">立即预约</text>
+    </button>
+    <button class="action-btn disabled" wx:else disabled>
+      <text class="btn-text">{{venue.statusText}}</text>
+    </button>
+  </view>
+</view>

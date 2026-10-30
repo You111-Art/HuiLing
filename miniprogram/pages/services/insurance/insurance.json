@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "保险服务",
+  "backgroundColor": "#f5f7fa",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
+  "navigationStyle": "custom"
+}

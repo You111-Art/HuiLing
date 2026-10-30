@@ -1,0 +1,551 @@
+/* children-vaccine.wxss - 儿童帮扶页面样式 */
+.page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f5f7fa;
+}
+
+
+/* 滚动容器 */
+.scroll-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+/* 快速入口卡片 */
+.quick-actions {
+  display: flex;
+  gap: 20rpx;
+  padding: 20rpx 30rpx 30rpx;
+}
+
+.action-card {
+  flex: 1;
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 32rpx 24rpx;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.06);
+  transition: all 0.3s ease;
+}
+
+.action-card:active {
+  transform: translateY(2rpx);
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.1);
+}
+
+
+.card-content {
+  flex: 1;
+}
+
+.card-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+  display: block;
+  margin-bottom: 4rpx;
+}
+
+.card-desc {
+  font-size: 24rpx;
+  color: #666;
+}
+
+.card-arrow {
+  font-size: 32rpx;
+  color: #ccc;
+  font-weight: bold;
+}
+
+/* 区域卡片 */
+.section-card {
+  background: #fff;
+  border-radius: 20rpx;
+  margin: 0 30rpx 24rpx;
+  padding: 32rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.06);
+}
+
+.section-header {
+  margin-bottom: 32rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.section-subtitle {
+  font-size: 24rpx;
+  color: #666;
+  line-height: 1.4;
+}
+
+/* 帮扶项目网格 */
+.programs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20rpx;
+}
+
+.program-item {
+  background: #f8f9fb;
+  border: 1rpx solid #e9ecef;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.program-item:active {
+  transform: scale(0.98);
+  background: #e9ecef;
+}
+
+
+.program-info {
+  text-align: center;
+}
+
+.program-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.program-amount {
+  font-size: 24rpx;
+  color: #4A90E2;
+  font-weight: 500;
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.program-desc {
+  font-size: 22rpx;
+  color: #666;
+  line-height: 1.4;
+}
+
+/* 申请列表 */
+.applications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.application-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx;
+  background: #f8f9fb;
+  border: 1rpx solid #e9ecef;
+  border-radius: 16rpx;
+  transition: all 0.3s ease;
+}
+
+.application-item:active {
+  background: #e9ecef;
+}
+
+.application-info {
+  flex: 1;
+}
+
+.application-program {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+  display: block;
+  margin-bottom: 4rpx;
+}
+
+.application-date {
+  font-size: 24rpx;
+  color: #666;
+}
+
+.application-status {
+  padding: 8rpx 16rpx;
+  border-radius: 12rpx;
+  font-size: 22rpx;
+  font-weight: 500;
+}
+
+.application-status.status-pending {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.application-status.status-approved {
+  background: #d4edda;
+  color: #155724;
+}
+
+.application-status.status-rejected {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+/* 政策列表 */
+.policies-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.policy-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx;
+  background: #f8f9fb;
+  border: 1rpx solid #e9ecef;
+  border-radius: 16rpx;
+  transition: all 0.3s ease;
+}
+
+.policy-item:active {
+  background: #e9ecef;
+}
+
+
+.policy-content {
+  flex: 1;
+}
+
+.policy-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.policy-summary {
+  font-size: 24rpx;
+  color: #666;
+  line-height: 1.4;
+  display: block;
+  margin-bottom: 12rpx;
+}
+
+.policy-tags {
+  display: flex;
+  gap: 8rpx;
+}
+
+.policy-tag {
+  padding: 4rpx 12rpx;
+  background: #f0f4ff;
+  color: #4A90E2;
+  font-size: 20rpx;
+  border-radius: 8rpx;
+}
+
+.amount-tag {
+  background: #e8f5e8;
+  color: #52c41a;
+}
+
+.policy-arrow {
+  font-size: 32rpx;
+  color: #ccc;
+  font-weight: bold;
+  margin-left: 16rpx;
+}
+
+/* 弹窗样式 */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30rpx;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 750rpx;
+  max-height: 85vh;
+  background: #fff;
+  border-radius: 24rpx;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.2);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+  flex-shrink: 0;
+}
+
+.modal-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.modal-close {
+  font-size: 40rpx;
+  color: #999;
+  width: 60rpx;
+  height: 60rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 30rpx;
+}
+
+.modal-close:active {
+  background: #f0f0f0;
+}
+
+.modal-body {
+  flex: 1;
+  padding: 24rpx;
+  overflow-y: auto;
+  min-height: 0; /* 确保flex子元素可以正确缩放 */
+}
+
+.form-group {
+  margin-bottom: 28rpx;
+  width: 95%;
+}
+
+.form-group:last-child {
+  margin-bottom: 0;
+}
+
+.form-label {
+  font-size: 28rpx;
+  color: #333;
+  font-weight: 500;
+  margin-bottom: 16rpx;
+  display: block;
+}
+
+.required {
+  color: #ff4d4f;
+  margin-left: 4rpx;
+}
+
+.form-input {
+  width: 100%;
+  height: 88rpx;
+  background: #f8f9fb;
+  border: 1rpx solid #e9ecef;
+  border-radius: 16rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+  color: #333;
+  box-sizing: border-box;
+  transition: all 0.3s ease;
+}
+
+.form-input:focus {
+  border-color: #4A90E2;
+  background: #fff;
+  box-shadow: 0 0 0 4rpx rgba(74, 144, 226, 0.1);
+}
+
+.form-picker {
+  width: 100%;
+  height: 88rpx;
+  background: #f8f9fb;
+  border: 1rpx solid #e9ecef;
+  border-radius: 16rpx;
+  padding: 0 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.picker-text {
+  font-size: 28rpx;
+  color: #333;
+  flex: 1;
+}
+
+.picker-arrow {
+  font-size: 32rpx;
+  color: #ccc;
+  font-weight: bold;
+}
+
+.form-textarea {
+  width: 100%;
+  min-height: 200rpx;
+  background: #f8f9fb;
+  border: 1rpx solid #e9ecef;
+  border-radius: 16rpx;
+  padding: 20rpx;
+  font-size: 28rpx;
+  color: #333;
+  box-sizing: border-box;
+  line-height: 1.6;
+  transition: all 0.3s ease;
+}
+
+.form-textarea:focus {
+  border-color: #4A90E2;
+  background: #fff;
+  box-shadow: 0 0 0 4rpx rgba(74, 144, 226, 0.1);
+}
+
+.modal-footer {
+  display: flex;
+  gap: 20rpx;
+  padding: 24rpx;
+  border-top: 1rpx solid #f0f0f0;
+  flex-shrink: 0;
+}
+
+.modal-btn {
+  flex: 1;
+  height: 88rpx;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.cancel-btn {
+  background: #f8f9fb;
+  color: #666;
+  border: 1rpx solid #e9ecef;
+}
+
+.cancel-btn:active {
+  background: #e9ecef;
+}
+
+.submit-btn {
+  background: linear-gradient(135deg, #4A90E2, #357ABD);
+  color: #fff;
+  box-shadow: 0 4rpx 16rpx rgba(74, 144, 226, 0.3);
+}
+
+.submit-btn:active {
+  transform: translateY(2rpx);
+  box-shadow: 0 2rpx 8rpx rgba(74, 144, 226, 0.3);
+}
+
+/* 加载状态 */
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loading-content {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 40rpx;
+  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.2);
+}
+
+.loading-text {
+  font-size: 28rpx;
+  color: #333;
+}
+
+/* 底部间距 */
+.bottom-spacing {
+  height: 120rpx;
+}
+
+/* 响应式设计 */
+@media (max-width: 750rpx) {
+  .header-section {
+    padding-left: 20rpx;
+    padding-right: 20rpx;
+  }
+  
+  .quick-actions {
+    padding: 20rpx;
+    flex-direction: column;
+  }
+  
+  .section-card {
+    margin: 0 20rpx 24rpx;
+    padding: 24rpx;
+  }
+  
+  .programs-grid {
+    grid-template-columns: 1fr;
+    gap: 16rpx;
+  }
+  
+  .modal-overlay {
+    padding: 10rpx;
+  }
+  
+  .modal-card {
+    max-width: none;
+    max-height: 92vh;
+  }
+  
+  .modal-body {
+    padding: 20rpx;
+  }
+}
+
+/* 动画效果 */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.action-card,
+.section-card {
+  animation: fadeInUp 0.6s ease forwards;
+}
+
+.action-card:nth-child(1) { animation-delay: 0.1s; }
+.action-card:nth-child(2) { animation-delay: 0.2s; }
+
+.section-card:nth-child(1) { animation-delay: 0.3s; }
+.section-card:nth-child(2) { animation-delay: 0.4s; }
+.section-card:nth-child(3) { animation-delay: 0.5s; }

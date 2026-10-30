@@ -1,0 +1,258 @@
+<!--elderly-care.wxml-->
+<view class="page">
+
+  <!-- 可滚动内容区域 -->
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
+    <!-- 标签页导航 -->
+    <view class="tabs-section">
+      <view class="tabs-scroll">
+        <view 
+          class="tab-item {{activeTab === 0 ? 'active' : ''}}"
+          data-index="0"
+          bindtap="switchTab"
+        >
+          服务分类
+        </view>
+        <view 
+          class="tab-item {{activeTab === 1 ? 'active' : ''}}"
+          data-index="1"
+          bindtap="switchTab"
+        >
+          养老机构
+        </view>
+        <view 
+          class="tab-item {{activeTab === 2 ? 'active' : ''}}"
+          data-index="2"
+          bindtap="switchTab"
+        >
+          政策资讯
+        </view>
+        <view 
+          class="tab-item {{activeTab === 3 ? 'active' : ''}}"
+          data-index="3"
+          bindtap="switchTab"
+        >
+          我的申请
+        </view>
+      </view>
+    </view>
+    
+    <!-- 服务分类 -->
+    <view class="tab-content" wx:if="{{activeTab === 0}}">
+      <view class="service-grid">
+        <view 
+          class="service-card"
+          wx:for="{{serviceCategories}}"
+          wx:key="id"
+          data-service="{{item}}"
+          bindtap="onServiceClick"
+        >
+          <view class="service-header">
+            <view class="service-icon">{{item.icon}}</view>
+            <view class="service-title">
+              <view class="service-name">{{item.name}}</view>
+              <view class="service-desc">{{item.description}}</view>
+            </view>
+          </view>
+          
+          <view class="service-content">
+            <view class="service-features">
+              <view 
+                class="feature-tag"
+                wx:for="{{item.services}}"
+                wx:for-item="service"
+                wx:key="*this"
+              >
+                {{service}}
+              </view>
+            </view>
+            
+            <view class="service-footer">
+              <view class="price-info">
+                <text class="price">{{item.price}}</text>
+                
+              </view>
+              <button 
+                class="appointment-btn" 
+                wx:if="{{item.available}}" 
+                catchtap="navigateToAppointment" 
+                data-service-type="{{item.name}}"
+              >
+                立即预约
+              </button>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 养老机构 -->
+    <view class="tab-content" wx:if="{{activeTab === 1}}">
+      <view class="institution-grid">
+        <view 
+          class="institution-card"
+          wx:for="{{institutions}}"
+          wx:key="id"
+          data-institution="{{item}}"
+          bindtap="onInstitutionClick"
+        >
+          <view class="institution-header">
+            <view class="institution-info">
+              <view class="institution-name">{{item.name}}</view>
+              <view class="institution-type">{{item.type}}</view>
+            </view>
+            <view class="institution-rating">
+              <text class="star">⭐</text>
+              <text class="rating-text">{{item.rating}}</text>
+            </view>
+          </view>
+          
+          <view class="institution-location">
+            <text class="location-icon">📍</text>
+            <text class="address-text">{{item.address}}</text>
+            <text class="distance">{{item.distance}}</text>
+          </view>
+          
+          <view class="institution-details">
+            <view class="detail-row">
+              <view class="detail-item">
+                <text class="label">床位数</text>
+                <text class="value">{{item.bedCount}}张</text>
+              </view>
+              <view class="detail-item">
+                <text class="label">可用床位</text>
+                <text class="value available-beds">{{item.availableBeds}}张</text>
+              </view>
+            </view>
+            <view class="detail-row">
+              <view class="detail-item price-item">
+                <text class="label">价格范围</text>
+                <text class="value price">{{item.price}}</text>
+              </view>
+            </view>
+          </view>
+          
+          <view class="institution-features">
+            <view 
+              class="feature-tag"
+              wx:for="{{item.features}}"
+              wx:for-item="feature"
+              wx:key="*this"
+            >
+              {{feature}}
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 政策资讯 -->
+    <view class="tab-content" wx:if="{{activeTab === 2}}">
+      <view class="policy-grid">
+        <view 
+          class="policy-card {{item.important ? 'important' : ''}}"
+          wx:for="{{policies}}"
+          wx:key="id"
+          data-policy="{{item}}"
+          bindtap="onPolicyClick"
+        >
+          <view class="policy-header">
+            <view class="policy-title">{{item.title}}</view>
+            <view class="policy-type {{item.type}}">{{item.type === 'policy' ? '政策' : item.type === 'guide' ? '指南' : '资讯'}}</view>
+          </view>
+          <view class="policy-summary">{{item.summary}}</view>
+          <view class="policy-footer">
+            <text class="department">{{item.department}}</text>
+          </view>
+          <view class="important-badge" wx:if="{{item.important}}">重要</view>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 我的申请 -->
+    <view class="tab-content" wx:if="{{activeTab === 3}}">
+      <view class="action-card">
+        <button class="action-btn primary" bindtap="applyService">
+          申请养老服务
+        </button>
+        <button class="action-btn secondary" bindtap="viewAppointmentRecords">
+          查看预约记录
+        </button>
+      </view>
+      
+      <view class="application-grid" wx:if="{{myApplications.length > 0}}">
+        <view 
+          class="application-card"
+          wx:for="{{myApplications}}"
+          wx:key="id"
+          data-application="{{item}}"
+          bindtap="viewApplication"
+        >
+          <view class="application-header">
+            <view class="service-info">
+              <view class="service-type">{{item.type}}</view>
+              <view class="appointment-no" wx:if="{{item.appointmentNo}}">预约号：{{item.appointmentNo}}</view>
+            </view>
+            <view class="status status-{{item.statusCode}}">
+              {{item.status}}
+            </view>
+          </view>
+          
+          <view class="application-content">
+            <view class="info-item">
+              <text class="label">预约时间</text>
+              <text class="value">{{item.serviceTime}}</text>
+            </view>
+            <view class="info-item">
+              <text class="label">服务机构</text>
+              <text class="value">{{item.provider}}</text>
+            </view>
+            <view class="info-item">
+              <text class="label">服务对象</text>
+              <text class="value">{{item.elderName}}（{{item.elderAge}}岁）</text>
+            </view>
+          </view>
+          
+          <view class="application-actions">
+            <button 
+              wx:if="{{item.canCancel}}"
+              class="action-btn-small cancel"
+              data-application="{{item}}"
+              catchtap="cancelApplication"
+            >
+              取消申请
+            </button>
+            
+            <button 
+              wx:if="{{item.canRate}}"
+              class="action-btn-small rate"
+              data-application="{{item}}"
+              catchtap="rateApplication"
+            >
+              评价服务
+            </button>
+            
+            <button 
+              class="action-btn-small detail"
+              data-application="{{item}}"
+              catchtap="viewApplicationDetail"
+            >
+              查看详情
+            </button>
+          </view>
+        </view>
+      </view>
+      
+      <view class="empty-state" wx:else>
+        <view class="empty-icon">📋</view>
+        <view class="empty-text">暂无申请记录</view>
+        <button class="action-btn primary" bindtap="applyService">
+          立即申请
+        </button>
+      </view>
+    </view>
+
+    <!-- 底部间距 -->
+    <view class="bottom-spacing"></view>
+  </scroll-view>
+</view>
