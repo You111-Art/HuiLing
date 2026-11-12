@@ -73,7 +73,8 @@ instance.interceptors.response.use(
       userStorage.clear()
       message.warning('登录已过期，请重新登录')
       if (!location.pathname.startsWith('/login')) {
-        location.href = '/login'
+        const redirect = location.pathname + location.search + location.hash
+        location.replace('/login?redirect=' + encodeURIComponent(redirect))
       }
       return Promise.reject(error)
     }

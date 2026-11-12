@@ -1,3 +1,14 @@
+<template name="configuredButton">
+<view wx:if="{{!button.deleted}}" class="service-item"
+              bindtap="onCustomButtonTap" data-button="{{button}}" style="position:relative">
+          <button wx:if="{{button.launchApp}}" class="launch-app-hit" open-type="launchApp"
+                  app-parameter="{{button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{button.name}}" />
+          <view class="service-icon-wrapper">
+            <image class="service-icon" src="{{button.imageUrl}}" mode="aspectFit" />
+          </view>
+          <text class="service-name">{{button.name}}</text>
+        </view>
+</template>
 <!--services.wxml-->
 <view class="page">
   <!-- 顶部蓝色区域 -->
@@ -15,15 +26,17 @@
     <view class="container" style="position: relative; left: 0rpx; top: -202rpx">
       <!-- 服务分类 -->
       <view class="service-categories">
-        <view class="category-card" wx:for="{{services}}" wx:key="category" style="position: relative; left: -7rpx; top: -25rpx">
+        <view class="category-card" wx:for="{{services}}" wx:key="category" wx:if="{{item.items.length || customButtons[item.category].length}}" style="position: relative; left: -7rpx; top: -25rpx">
           <view class="category-header">
             <text class="category-name">{{item.category}}</text>
           </view>
           <view class="service-grid">
-            <view class="service-item" 
-                  wx:for="{{item.items}}" 
+            <block wx:for="{{item.items}}" 
                   wx:key="name" 
-                  wx:for-item="service"
+                  wx:for-item="service">
+              <template wx:if="{{builtinButtons[item.category + ':' + service.name]}}" is="configuredButton" data="{{button: builtinButtons[item.category + ':' + service.name]}}" />
+              <view class="service-item" 
+                  wx:else
                   bindtap="onServiceTap" 
                   data-url="{{service.url}}"
                   data-external="{{service.external}}"
@@ -35,6 +48,8 @@
               </view>
               <text class="service-name">{{service.name}}</text>
             </view>
+            </block>
+        <block wx:for="{{customButtons[item.category]}}" wx:for-item="button" wx:key="id"><template is="configuredButton" data="{{button: button}}" /></block>
           </view>
         </view>
       </view>

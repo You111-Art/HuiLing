@@ -22,6 +22,7 @@ export function formatDate(value?: string | number | null) {
 export function buildImageUrl(path?: string | null): string {
   if (!path) return ''
   if (/^https?:\/\//i.test(path)) return path
+  if (path.startsWith('/service-icons/')) return path
   if (path.startsWith('data:')) return path
   const base = (import.meta.env.VITE_API_BASE || '/api').replace(/\/$/, '')
   const cleanPath = path.replace(/^\//, '')

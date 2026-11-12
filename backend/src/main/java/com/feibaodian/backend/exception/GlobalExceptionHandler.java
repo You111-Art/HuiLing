@@ -63,6 +63,11 @@ public class GlobalExceptionHandler {
     /**
      * 处理业务异常
      */
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ApiResponse<Object>> handleStatusException(org.springframework.web.server.ResponseStatusException e) {
+        return ResponseEntity.status(e.getStatus()).body(ApiResponse.error(e.getReason()));
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ApiResponse<Object>> handleRuntimeException(RuntimeException e) {
         log.error("业务异常: {}", e.getMessage(), e);

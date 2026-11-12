@@ -1,0 +1,1 @@
+ALTER TABLE mini_program_buttons ADD COLUMN builtin_key VARCHAR(96) DEFAULT NULL UNIQUE;

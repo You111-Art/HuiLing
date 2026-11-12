@@ -150,7 +150,7 @@ public class AdminAccountController {
             adminUserRepository.save(admin);
 
             // 生成 JWT（复用现有 JwtUtil，userId 用管理员 ID）
-            String token = jwtUtil.generateToken(admin.getId());
+            String token = jwtUtil.generateAdminToken(admin.getId());
 
             LoginResponse resp = new LoginResponse();
             resp.setToken(token);

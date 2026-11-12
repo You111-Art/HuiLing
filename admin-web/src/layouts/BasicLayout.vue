@@ -1,6 +1,7 @@
 <template>
   <a-layout class="basic-layout">
     <a-layout-sider
+      class="navigation"
       v-model:collapsed="appStore.collapsed"
       collapsible
       breakpoint="lg"
@@ -181,6 +182,28 @@ function onUserMenuClick(ev: { key: string }) {
 <style scoped lang="less">
 .basic-layout {
   min-height: 100vh;
+}
+.navigation {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  height: 100dvh;
+
+  :deep(.ant-layout-sider-children) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .logo {
+    flex-shrink: 0;
+  }
+
+  :deep(.ant-menu-root) {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
 }
 .logo {
   height: 56px;

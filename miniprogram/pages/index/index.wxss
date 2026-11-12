@@ -156,6 +156,12 @@
   margin-bottom: 40rpx;
 }
 
+.custom-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 40rpx;
+}
+
 .service-row:last-child {
   margin-bottom: 0;
 }
@@ -269,8 +275,8 @@
 }
 
 .convenience-grid {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .convenience-item {
@@ -458,3 +464,5 @@
     font-size: 22rpx;
   }
 }
+
+.launch-app-hit { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; z-index: 1; }

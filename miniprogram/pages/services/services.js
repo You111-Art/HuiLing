@@ -1,7 +1,12 @@
 // services.js
+const miniProgramLinks = require('../../utils/mini-program-links')
+
 Component({
   data: {
+    builtinButtons: {},
+    customButtons: {},
     services: [
+      { category: '便民服务', items: [] },
       {
         category: '政务服务',
         description: '法律咨询/反诈宣传/日常办对',
@@ -53,8 +58,12 @@ Component({
     }
   },
 
-  pageLifetimes: {
-    show() {
+
+
+  methods: {
+    onShow() {
+      miniProgramLinks.refresh()
+      miniProgramLinks.loadButtons(this)
       // 获取页面参数
       const pages = getCurrentPages()
       const currentPage = pages[pages.length - 1]
@@ -66,10 +75,10 @@ Component({
           this.scrollToConvenience()
         }, 300)
       }
-    }
-  },
-
-  methods: {
+    },
+    onAppButtonTap() { /* 原生按钮处理启动，阻止事件冒泡到服务项。 */ },
+    onLaunchAppError: miniProgramLinks.showAppUnavailable,
+    onCustomButtonTap: miniProgramLinks.openButton,
     // 滚动到便民服务板块
     scrollToConvenience() {
       const query = this.createSelectorQuery()
@@ -117,7 +126,7 @@ Component({
         // 跳转到其他小程序
         wx.navigateToMiniProgram({
           appId: appId,
-          path: '', // 默认跳转到首页
+          path: miniProgramLinks.pathFor(appId), // 默认跳转到首页
           success: () => {
             console.log(`成功跳转到${name}小程序`)
           },

@@ -54,6 +54,17 @@ public class JwtUtil {
     /**
      * 创建token
      */
+    public String generateAdminToken(Long id) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", id);
+        claims.put("accountType", "admin");
+        return createToken(claims, id.toString());
+    }
+
+    public boolean isAdminToken(String token) {
+        return "admin".equals(getClaimsFromToken(token).get("accountType"));
+    }
+
     private String createToken(Map<String, Object> claims, String subject) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expiration * 1000);
@@ -157,6 +168,7 @@ public class JwtUtil {
     public String refreshToken(String token) {
         try {
             Claims claims = getClaimsFromToken(token);
+            if (isAdminToken(token)) return generateAdminToken(getUserIdFromToken(token));
             Long userId = Long.valueOf(claims.get("userId").toString());
             Object openidObj = claims.get("openid");
 

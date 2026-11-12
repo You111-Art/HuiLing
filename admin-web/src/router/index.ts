@@ -11,6 +11,12 @@ export const adminMenuRoutes: RouteRecordRaw[] = [
     meta: { title: '仪表盘', icon: 'DashboardOutlined' }
   },
   {
+    path: '/mini-program-links',
+    name: 'MiniProgramLinks',
+    component: () => import('@/views/MiniProgramLinks.vue'),
+    meta: { title: '小程序跳转配置', group: '运营管理' }
+  },
+  {
     path: '/admin-accounts',
     name: 'AdminAccountList',
     component: () => import('@/views/admin-account/AdminAccountList.vue'),

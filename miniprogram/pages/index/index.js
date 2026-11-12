@@ -1,10 +1,28 @@
 // index.js
+const builtinKeys = {
+  "bus": "交通出行:实时公交",
+  "navigation": "交通出行:出行导航",
+  "express": "民生服务:菜鸟速递",
+  "traffic12123": "交通出行:交管12123",
+  "recruitment": "民生服务:招聘服务",
+  "town-culture": "文化教育:乡镇风采",
+  "anti-fraud": "政务服务:反诈宣传",
+  "gansu-app": "政务服务:甘快办",
+  "children-vaccine": "便民服务:儿童帮扶",
+  "elderly-care": "便民服务:养老服务",
+  "housekeeping": "便民服务:家政服务",
+  "legal": "便民服务:法律咨询"
+}
 const app = getApp()
 const { formatTime } = require('../../utils/util')
 const config = require('../../utils/config.js')
 
+const miniProgramLinks = require('../../utils/mini-program-links')
+
 Component({
   data: {
+    builtinButtons: {},
+    customButtons: {},
     refresherTriggered: false,
     searchKeyword: '',
     showSearchResults: false,
@@ -34,6 +52,8 @@ Component({
     }
   },
 
+
+
   lifetimes: {
     attached() {
       this.loadData()
@@ -43,6 +63,12 @@ Component({
   },
 
   methods: {
+    onShow() { miniProgramLinks.refresh()
+      miniProgramLinks.loadButtons(this)
+    },
+    onAppButtonTap() { /* 原生按钮处理启动，阻止事件冒泡到服务项。 */ },
+    onLaunchAppError: miniProgramLinks.showAppUnavailable,
+    onCustomButtonTap: miniProgramLinks.openButton,
     // 获取后端图片URL
     getBackendImageUrl(imagePath) {
       if (!imagePath) return ''
@@ -240,6 +266,12 @@ Component({
     // 执行搜索
     performSearch(keyword) {
       const results = this.data.allServices.filter(service => {
+        const button = this.data.builtinButtons[builtinKeys[service.id]]
+        return !button || !button.deleted
+      }).map(service => {
+        const button = this.data.builtinButtons[builtinKeys[service.id]]
+        return button ? { ...service, name: button.name, icon: button.imageUrl, button } : service
+      }).filter(service => {
         return service.name.includes(keyword) || 
                (service.desc && service.desc.includes(keyword))
       })
@@ -258,13 +290,14 @@ Component({
     // 搜索结果点击
     onSearchResultTap(e) {
       const item = e.currentTarget.dataset.item
+      if (item.button) return miniProgramLinks.openButton({ currentTarget: { dataset: { button: item.button } } })
       const { url, external, miniProgram, appId, name } = item
       
       if (miniProgram && appId) {
         // 跳转到其他小程序
         wx.navigateToMiniProgram({
           appId: appId,
-          path: '',
+          path: miniProgramLinks.pathFor(appId),
           success: () => {
             console.log(`成功跳转到${name}小程序`)
           },
@@ -371,7 +404,7 @@ Component({
         // 跳转到其他小程序
         wx.navigateToMiniProgram({
           appId: appId,
-          path: '', // 默认跳转到首页
+          path: miniProgramLinks.pathFor(appId), // 默认跳转到首页
           success: () => {
             console.log(`成功跳转到${name}小程序`)
           },
