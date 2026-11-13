@@ -772,3 +772,6 @@
     width: 90%;
   }
 }
+
+.notification-icon { position:relative; display:flex; }
+.notification-dot { position:absolute; top:-4rpx; right:-8rpx; width:16rpx; height:16rpx; border-radius:50%; background:#f04444; border:3rpx solid #fff; }

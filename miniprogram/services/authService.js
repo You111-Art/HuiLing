@@ -1,3 +1,4 @@
+const { compressAvatar } = require('../utils/image')
 // authService.js - 认证服务
 const http = require('../utils/request.js')
 const config = require('../utils/config.js')
@@ -121,7 +122,8 @@ class AuthService {
    * @param {string} filePath 本地头像文件路径
    * @returns {Promise<{relativePath: string, url: string}>}
    */
-  uploadAvatar(filePath) {
+  async uploadAvatar(filePath) {
+    filePath = await compressAvatar(filePath)
     return new Promise((resolve, reject) => {
       const token = wx.getStorageSync('token')
       const userId = wx.getStorageSync('userId') || '123'

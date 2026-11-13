@@ -11,6 +11,9 @@ Component({
         category: '政务服务',
         description: '法律咨询/反诈宣传/日常办对',
         items: [
+          { name: '招商服务', icon: '/images/news-active.png', url: '/pages/services/investment/investment', desc: '招商政策、在线咨询与涉企事项' },
+          { name: '政府通讯录', icon: '/images/daily-affairs.png', url: '/pages/services/directory/directory', desc: '部门及办事窗口电话查询' },
+          { name: '智慧政策', icon: '/images/news-active.png', url: '/pages/services/smart-policy/smart-policy', desc: '惠民政策、惠企政策与政策速递' },
           { name: '法律咨询', icon: '/images/legal.png', url: '/pages/services/legal/legal', desc: '律师咨询和法律咨询' },
           { name: '反诈宣传', icon: '/images/anti-fraud.png', url: '/pages/services/anti-fraud/anti-fraud', desc: '反欺诈宣传和防骗(高频/低频/活动中频)' },
           { name: '甘快办', icon: '/images/daily-affairs.png', desc: '甘肃省政务服务网', miniProgram: true, appId: 'wx0c420300ea704fe7' }
@@ -32,6 +35,7 @@ Component({
         description: '信用服务/家政服务/养老服务/快递服务/招聘服务',
         items: [
           // { name: '信用服务', icon: '/images/credit.png', url: '/pages/services/credit/credit', desc: '个人信用的查询' },
+          { name: '产业发展', icon: '/images/township.png', url: '/pages/services/industry/industry', desc: '供需、农技、农机与企业品牌' },
           { name: '家政服务', icon: '/images/housekeeping.png', url: '/pages/services/housekeeping/housekeeping', desc: '家政外接(联系方式、工作时间等)' },
           { name: '养老服务', icon: '/images/elderly-care.png', url: '/pages/services/elderly-care/elderly-care', desc: '养老政策' },
           { name: '菜鸟速递', icon: '/images/express.png', url: '/pages/services/express/express', desc: '快递查询和快递站点查询', miniProgram: true, appId: 'wx99007df82e840301' },

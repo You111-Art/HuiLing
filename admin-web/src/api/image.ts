@@ -55,6 +55,30 @@ export function buildStaticImageList(apiBase: string): ImageItem[] {
 
 // ==================== API 封装 ====================
 
+async function compressImage(file: File): Promise<File> {
+  const image = new Image()
+  const source = URL.createObjectURL(file)
+  try {
+    image.src = source
+    await image.decode()
+    const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('无法压缩图片')
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const type = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp'
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, 0.82))
+    if (!blob) throw new Error('图片压缩失败')
+    if (blob.size >= file.size) return file
+    const extension = blob.type.split('/')[1].replace('jpeg', 'jpg')
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.' + extension, { type: blob.type })
+  } finally {
+    URL.revokeObjectURL(source)
+  }
+}
+
 export const imageApi = {
   /**
    * 上传图片
@@ -62,9 +86,9 @@ export const imageApi = {
    * @param file 文件对象
    * @param category 存储分类，如 banners/towns/news/uploads
    */
-  upload(file: File, category = 'uploads') {
+  async upload(file: File, category = 'uploads') {
     const formData = new FormData()
-    formData.append('file', file)
+    formData.append('file', await compressImage(file))
     return request<UploadResult>({
       url: '/admin/upload/image',
       method: 'POST',

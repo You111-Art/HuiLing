@@ -2,6 +2,7 @@ package com.feibaodian.backend.controller.admin;
 
 import com.feibaodian.backend.dto.ApiResponse;
 import com.feibaodian.backend.entity.*;
+import com.feibaodian.backend.service.NewsService;
 import com.feibaodian.backend.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +35,7 @@ import java.util.List;
 public class AdminContentController {
 
     private final HomeBannerRepository homeBannerRepository;
+    private final NewsService newsService;
     private final NewsRepository newsRepository;
     private final InsuranceProductRepository insuranceProductRepository;
     private final FraudCategoryRepository fraudCategoryRepository;
@@ -92,6 +94,17 @@ public class AdminContentController {
 
     // ==================== News ====================
 
+    @GetMapping("/policies")
+    public ApiResponse<Page<News>> listPolicies(
+            @RequestParam(defaultValue = "政策速递") String category,
+            @RequestParam(defaultValue = "") String keyword,
+            @RequestParam(required = false) News.NewsStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        return ApiResponse.success(newsService.getPolicies(category, keyword, status, false, pageable));
+    }
+
     @GetMapping("/news")
     public ApiResponse<Page<News>> listNews(
             @RequestParam(required = false) String keyword,
@@ -124,8 +137,23 @@ public class AdminContentController {
         }
     }
 
+    @lombok.Getter
+    @lombok.Setter
+    public static class NewsUpdate {
+        private String title;
+        private String summary;
+        private String content;
+        private String image;
+        private String category;
+        private String author;
+        private String source;
+        private News.NewsStatus status;
+        private Boolean important;
+        private LocalDateTime publishTime;
+    }
+
     @PutMapping("/news/{id}")
-    public ApiResponse<News> updateNews(@PathVariable Long id, @RequestBody News body) {
+    public ApiResponse<News> updateNews(@PathVariable Long id, @RequestBody NewsUpdate body) {
         try {
             News news = newsRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("新闻不存在"));
@@ -135,6 +163,7 @@ public class AdminContentController {
             if (body.getImage() != null) news.setImage(body.getImage());
             if (body.getCategory() != null) news.setCategory(body.getCategory());
             if (body.getAuthor() != null) news.setAuthor(body.getAuthor());
+            if (body.getSource() != null) news.setSource(body.getSource());
             if (body.getStatus() != null) {
                 news.setStatus(body.getStatus());
                 if (body.getStatus() == News.NewsStatus.PUBLISHED && news.getPublishTime() == null) {

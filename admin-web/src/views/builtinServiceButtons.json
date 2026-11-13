@@ -1,5 +1,12 @@
 [
   {
+    "section": "民生服务",
+    "name": "产业发展",
+    "image": "/service-icons/township.png",
+    "appId": "",
+    "path": "/pages/services/industry/industry"
+  },
+  {
     "section": "便民服务",
     "name": "儿童帮扶",
     "image": "/service-icons/children-vaccine.png",
@@ -26,6 +33,13 @@
     "image": "/service-icons/legal.png",
     "appId": "",
     "path": "/pages/services/legal/legal"
+  },
+  {
+    "section": "政务服务",
+    "name": "政府通讯录",
+    "image": "/service-icons/daily-affairs.png",
+    "appId": "",
+    "path": "/pages/services/directory/directory"
   },
   {
     "section": "政务服务",

@@ -44,6 +44,10 @@ export const newsApi = {
     return request<PageResult<News>>({ url: '/admin/news', params })
   },
 
+  adminPolicies(params: Record<string, unknown>) {
+    return request<PageResult<News>>({ url: '/admin/policies', params })
+  },
+
   create(news: Partial<News>) {
     return request<News>({
       url: '/admin/news',

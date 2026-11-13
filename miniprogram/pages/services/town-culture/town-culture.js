@@ -1,5 +1,5 @@
 // town-culture.js - 乡镇风采页面逻辑
-const config = require('../../../utils/config.js');
+const { imageUrl, onImageError } = require('../../../utils/image.js')
 
 Page({
   data: {
@@ -238,14 +238,8 @@ Page({
   },
 
   // 获取后端图片URL
-  getBackendImageUrl(imagePath = '/images/towns/countryside.jpg') {
-    // 通过API路径访问图片资源
-    const apiImageUrl = `${config.baseURL}${imagePath}`;
-    
-    console.log('图片URL (API路径):', apiImageUrl);
-    
-    return apiImageUrl;
-  },
+  getBackendImageUrl: imageUrl,
+    onImageError,
 
   onShow() {
     // 页面显示时刷新数据
@@ -315,7 +309,7 @@ Page({
             id: banner.id,
             title: banner.title,
             subtitle: banner.subtitle,
-            image: banner.image || '/images/banner/default.jpg',
+            url: imageUrl(banner.image),
             type: banner.linkType ? banner.linkType.toLowerCase() : 'none',
             targetId: banner.targetId || 1,
             description: banner.description,
@@ -325,7 +319,7 @@ Page({
           }));
           
           this.setData({
-            bannerList: bannersData
+            carouselImages: bannersData.length ? bannersData : this.data.carouselImages
           });
         }
       })

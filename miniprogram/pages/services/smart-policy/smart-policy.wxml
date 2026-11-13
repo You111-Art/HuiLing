@@ -1,0 +1,33 @@
+<view class="policy-page">
+  <view class="search-header">
+    <view class="search-row">
+      <view class="search-field">
+        <text class="search-icon">⌕</text>
+        <input value="{{keyword}}" bindinput="onInput" bindconfirm="onSearch" confirm-type="search" placeholder="搜索{{activeCategory}}" maxlength="100" aria-label="搜索政策" />
+        <button wx:if="{{keyword}}" class="clear-button" bindtap="onClear" aria-label="清空搜索">×</button>
+      </view>
+      <button class="search-button" bindtap="onSearch">搜索</button>
+    </view>
+  </view>
+  <view class="content">
+    <view class="category-grid">
+      <button wx:for="{{categories}}" wx:key="*this" class="category-card {{activeCategory === item ? 'selected' : ''}}" data-category="{{item}}" bindtap="onCategoryTap">
+        <text class="category-title">{{item}}</text>
+        <text class="category-description">{{index === 0 ? '民生保障 · 便民服务' : '企业发展 · 政策支持'}}</text>
+      </button>
+    </view>
+    <button class="express-button {{activeCategory === '政策速递' ? 'express-active' : ''}}" data-category="政策速递" bindtap="onCategoryTap">
+      <text>政策速递</text><text class="express-description">查看最新政策动态 ›</text>
+    </button>
+    <view class="section-heading"><text>{{activeCategory}}</text><text class="sort-label">按发布时间排序</text></view>
+    <view class="policy-card" wx:for="{{policies}}" wx:key="id" bindtap="onPolicyTap" data-id="{{item.id}}" role="button">
+      <view class="policy-title"><text wx:if="{{item.important}}" class="important">重点</text>{{item.title}}</view>
+      <view wx:if="{{item.summary}}" class="summary">{{item.summary}}</view>
+      <view class="metadata"><text>{{item.source || item.category}}</text><text>{{item.date}}</text></view>
+    </view>
+    <view class="state" wx:if="{{loading}}">正在加载政策…</view>
+    <view class="state" wx:elif="{{error}}"><text>政策加载失败，请重试</text><button class="retry-button" bindtap="onRetry">重新加载</button></view>
+    <view class="state" wx:elif="{{!policies.length}}">{{keyword ? '未找到相关政策，请尝试其他关键词' : '暂无已发布的政策'}}</view>
+    <view class="state" wx:elif="{{!hasMore}}">已显示全部政策</view>
+  </view>
+</view>

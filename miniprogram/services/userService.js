@@ -1,3 +1,4 @@
+const { compressAvatar } = require('../utils/image')
 // userService.js - 用户服务
 const http = require('../utils/request.js')
 const config = require('../utils/config.js')
@@ -35,7 +36,7 @@ class UserService {
   async uploadAvatar(filePath) {
     try {
       // 尝试上传到服务器
-      const result = await http.uploadFile(config.endpoints.uploadAvatar, filePath, 'avatar')
+      const result = await http.uploadFile(config.endpoints.uploadAvatar, await compressAvatar(filePath), 'file')
       
       // 更新本地用户信息中的头像
       const userInfo = wx.getStorageSync('userInfo') || {}

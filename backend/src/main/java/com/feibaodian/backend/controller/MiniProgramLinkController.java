@@ -104,7 +104,7 @@ public class MiniProgramLinkController {
         private String builtinKey;
         @NotNull @Size(max = 1024)
         private String path;
-        @NotNull @Pattern(regexp = "首页快捷服务|便民服务|政务服务|交通出行|民生服务|文化教育")
+        @NotNull @Pattern(regexp = "首页广告位|首页快捷服务|首页便民服务|便民服务|政务服务|交通出行|民生服务|文化教育")
         private String section;
         @javax.validation.constraints.NotBlank @Size(max = 32)
         private String name;

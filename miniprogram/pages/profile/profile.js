@@ -2,6 +2,7 @@
 const app = getApp()
 const authService = require('../../services/authService.js')
 const config = require('../../utils/config.js')
+const http = require('../../utils/request')
 
 // 默认头像
 const DEFAULT_AVATAR = '/images/user-default.png'
@@ -27,6 +28,7 @@ function resolveImageUrl(path) {
 
 Component({
   data: {
+    hasUnreadNotifications: false,
     userInfo: {},
     hasUserInfo: false,
     showLogin: false,
@@ -48,6 +50,7 @@ Component({
   },
 
   lifetimes: {
+    detached() { clearInterval(this.notificationTimer) },
     attached() {
       this.checkLoginStatus()
     }
@@ -57,10 +60,29 @@ Component({
     show() {
       // 页面显示时刷新用户信息
       this.refreshUserInfo()
+      this.refreshUnreadNotifications()
+      clearInterval(this.notificationTimer)
+      this.notificationTimer = setInterval(() => this.refreshUnreadNotifications(), 15000)
+    },
+    hide() {
+      clearInterval(this.notificationTimer)
     }
   },
 
   methods: {
+    async refreshUnreadNotifications() {
+      const token = wx.getStorageSync('token')
+      if (!token) {
+        this.setData({ hasUnreadNotifications: false })
+        return
+      }
+      try {
+        const count = await http.get('/notifications/unread-count')
+        if (wx.getStorageSync('token') === token) this.setData({ hasUnreadNotifications: Number(count) > 0 })
+      } catch (error) {
+        console.warn('获取未读消息失败', error)
+      }
+    },
     // 规范化用户信息：头像相对路径转绝对URL、统一 nickName/avatarUrl 字段
     normalizeUserInfo(userInfo) {
       if (!userInfo) return userInfo
@@ -510,10 +532,7 @@ Component({
           })
           break
         case 'messages':
-          wx.showToast({
-            title: '暂无新消息',
-            icon: 'none'
-          })
+          wx.navigateTo({ url: '/pages/profile/notifications/list' })
           break
         default:
           wx.showToast({

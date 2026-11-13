@@ -157,6 +157,7 @@ class HttpRequest {
             title: '网络请求失败',
             icon: 'none'
           })
+          require('./network-diagnostic')(error)
           reject(error)
         }
       })

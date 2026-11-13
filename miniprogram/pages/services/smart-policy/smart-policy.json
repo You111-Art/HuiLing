@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "智慧政策",
+  "navigationStyle": "default",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
+  "onReachBottomDistance": 100
+}

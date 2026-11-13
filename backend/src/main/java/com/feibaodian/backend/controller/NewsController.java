@@ -22,6 +22,16 @@ public class NewsController {
     
     private final NewsService newsService;
     
+    @GetMapping("/policies")
+    public ApiResponse<Page<News>> getPolicies(
+            @RequestParam(defaultValue = "政策速递") String category,
+            @RequestParam(defaultValue = "") String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "publishTime", "id"));
+        return ApiResponse.success(newsService.getPolicies(category, keyword, pageable));
+    }
+
     /**
      * 获取新闻分类列表（从已发布新闻中动态提取）
      */

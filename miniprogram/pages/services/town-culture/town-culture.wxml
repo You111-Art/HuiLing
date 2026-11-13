@@ -27,7 +27,7 @@
             touchable="true"
             skip-hidden-item-layout="true">
       <swiper-item wx:for="{{carouselImages}}" wx:key="id" class="swiper-item">
-        <image class="carousel-image" src="{{item.url}}" mode="aspectFill" lazy-load="true"></image>
+        <image class="carousel-image" src="{{item.url}}" mode="aspectFill" data-list="carouselImages" data-index="{{index}}" binderror="onImageError"></image>
         <view class="carousel-overlay"></view>
       </swiper-item>
     </swiper>
@@ -78,7 +78,7 @@
           data-item="{{item}}"
         >
           <view class="card-image-container">
-            <image class="card-image" src="{{item.image}}" mode="aspectFill" />
+            <image class="card-image" lazy-load="true" data-list="currentData" data-index="{{index}}" binderror="onImageError" src="{{item.image}}" mode="aspectFill" />
             <view class="card-badge">{{item.industry}}</view>
           </view>
           <view class="card-content">
@@ -128,7 +128,7 @@
           data-item="{{item}}"
         >
           <view class="card-image-container">
-            <image class="card-image" src="{{item.image}}" mode="aspectFill" />
+            <image class="card-image" lazy-load="true" data-list="currentData" data-index="{{index}}" binderror="onImageError" src="{{item.image}}" mode="aspectFill" />
             <view class="card-rating">
               <text class="rating-score">{{item.rating}}</text>
               <text class="rating-star">★</text>
@@ -181,7 +181,7 @@
           data-item="{{item}}"
         >
           <view class="card-image-container">
-            <image class="card-image" src="{{item.image}}" mode="aspectFill" />
+            <image class="card-image" lazy-load="true" data-list="currentData" data-index="{{index}}" binderror="onImageError" src="{{item.image}}" mode="aspectFill" />
             <view class="card-category">{{item.category}}</view>
           </view>
           <view class="card-content">

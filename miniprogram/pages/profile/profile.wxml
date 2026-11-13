@@ -43,7 +43,7 @@
         <text class="card-text">我的资料</text>
       </view>
       <view class="card-item" bindtap="onFunctionCardTap" data-type="messages">
-        <image class="card-icon" src="/images/messages.png"></image>
+        <view class="notification-icon"><image class="card-icon" src="/images/messages.png"></image><view wx:if="{{hasUnreadNotifications && hasUserInfo}}" class="notification-dot"></view></view>
         <text class="card-text">消息通知</text>
       </view>
     </view>

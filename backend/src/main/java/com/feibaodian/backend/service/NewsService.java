@@ -19,6 +19,29 @@ public class NewsService {
     
     private final NewsRepository newsRepository;
     
+    // 从现有资讯中选编；保留原分类、原文和详情页 ID。
+    private static final java.util.List<String> RESIDENT_POLICIES = java.util.List.of(
+            "安定区住房公积金个人贷款额度调整", "安定区中医院新院区正式开诊");
+    private static final java.util.List<String> BUSINESS_POLICIES = java.util.List.of(
+            "安定区出台支持中小企业发展十条措施", "安定区设立小微企业创业基金",
+            "安定区马铃薯产业数字化发展规划发布");
+
+    public Page<News> getPolicies(String category, String keyword, Pageable pageable) {
+        return getPolicies(category, keyword, null, true, pageable);
+    }
+
+    public Page<News> getPolicies(String category, String keyword, News.NewsStatus status,
+                                  boolean publicOnly, Pageable pageable) {
+        java.util.List<String> titles = switch (category) {
+            case "惠民政策" -> RESIDENT_POLICIES;
+            case "惠企政策" -> BUSINESS_POLICIES;
+            case "政策公告", "政策速递" -> java.util.stream.Stream.concat(
+                    RESIDENT_POLICIES.stream(), BUSINESS_POLICIES.stream()).toList();
+            default -> throw new IllegalArgumentException("未知政策分类");
+        };
+        return newsRepository.findPolicies(category, titles, keyword.trim(), publicOnly, status, pageable);
+    }
+
     /**
      * 获取所有已发布新闻的分类列表（去重）
      */
@@ -34,10 +57,7 @@ public class NewsService {
                              News.NewsStatus status,
                              Boolean important,
                              Pageable pageable) {
-        if (keyword != null || category != null || status != null || important != null) {
-            return newsRepository.searchNews(keyword, category, status, important, pageable);
-        }
-        return newsRepository.findAll(pageable);
+        return newsRepository.searchNews(keyword, category, status, important, pageable);
     }
     
     /**
@@ -101,7 +121,9 @@ public class NewsService {
      */
     @Transactional
     public Optional<News> getNewsById(Long id) {
-        Optional<News> news = newsRepository.findById(id);
+        Optional<News> news = newsRepository.findById(id)
+                .filter(item -> item.getStatus() == News.NewsStatus.PUBLISHED)
+                .filter(item -> item.getPublishTime() == null || !item.getPublishTime().isAfter(LocalDateTime.now()));
         if (news.isPresent()) {
             // 增加浏览次数
             newsRepository.incrementViewCount(id);

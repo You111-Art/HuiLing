@@ -14,16 +14,30 @@ import java.time.LocalDateTime;
 @Repository
 public interface NewsRepository extends JpaRepository<News, Long> {
     
+    String VISIBLE = "n.status = 'PUBLISHED' AND (n.publishTime IS NULL OR n.publishTime <= CURRENT_TIMESTAMP)";
+
+    @Query("SELECT n FROM News n WHERE " +
+           "(:publicOnly = false OR (" + VISIBLE + ")) AND " +
+           "(:status IS NULL OR n.status = :status) AND " +
+           "(n.category = :category OR " +
+           "(:category = '政策速递' AND n.category IN ('政策公告', '惠民政策', '惠企政策')) OR " +
+           "(:category <> '政策公告' AND n.category NOT IN ('政策速递', '惠民政策', '惠企政策') AND n.title IN :titles)) AND " +
+           "(:keyword = '' OR n.title LIKE %:keyword% OR n.summary LIKE %:keyword% OR n.content LIKE %:keyword%)")
+    Page<News> findPolicies(@Param("category") String category, @Param("titles") java.util.List<String> titles,
+                            @Param("keyword") String keyword, @Param("publicOnly") boolean publicOnly,
+                            @Param("status") News.NewsStatus status, Pageable pageable);
+
     /**
      * 获取所有已发布新闻的分类（去重，按名称排序）
      */
-    @Query("SELECT DISTINCT n.category FROM News n WHERE n.status = 'PUBLISHED' ORDER BY n.category")
+    @Query("SELECT DISTINCT n.category FROM News n WHERE " + VISIBLE + " ORDER BY n.category")
     java.util.List<String> findDistinctCategories();
 
     /**
      * 根据分类查找新闻
      */
-    Page<News> findByCategory(String category, Pageable pageable);
+    @Query("SELECT n FROM News n WHERE " + VISIBLE + " AND n.category = :category")
+    Page<News> findByCategory(@Param("category") String category, Pageable pageable);
     
     /**
      * 根据状态查找新闻
@@ -44,12 +58,14 @@ public interface NewsRepository extends JpaRepository<News, Long> {
     /**
      * 根据作者查找新闻
      */
-    Page<News> findByAuthor(String author, Pageable pageable);
+    @Query("SELECT n FROM News n WHERE " + VISIBLE + " AND n.author = :author")
+    Page<News> findByAuthor(@Param("author") String author, Pageable pageable);
     
     /**
      * 根据来源查找新闻
      */
-    Page<News> findBySource(String source, Pageable pageable);
+    @Query("SELECT n FROM News n WHERE " + VISIBLE + " AND n.source = :source")
+    Page<News> findBySource(@Param("source") String source, Pageable pageable);
     
     /**
      * 查找已发布的新闻
@@ -74,7 +90,7 @@ public interface NewsRepository extends JpaRepository<News, Long> {
     /**
      * 综合搜索新闻
      */
-    @Query("SELECT n FROM News n WHERE " +
+    @Query("SELECT n FROM News n WHERE " + VISIBLE + " AND " +
            "(:keyword IS NULL OR n.title LIKE %:keyword% OR n.content LIKE %:keyword% OR n.summary LIKE %:keyword%) AND " +
            "(:category IS NULL OR n.category = :category) AND " +
            "(:status IS NULL OR n.status = :status) AND " +
@@ -123,13 +139,13 @@ public interface NewsRepository extends JpaRepository<News, Long> {
     /**
      * 获取热门新闻（按浏览量排序）
      */
-    @Query("SELECT n FROM News n WHERE n.status = 'PUBLISHED' ORDER BY n.viewCount DESC")
+    @Query("SELECT n FROM News n WHERE " + VISIBLE + " ORDER BY n.viewCount DESC")
     Page<News> findHotNews(Pageable pageable);
     
     /**
      * 获取最新新闻
      */
-    @Query("SELECT n FROM News n WHERE n.status = 'PUBLISHED' ORDER BY n.publishTime DESC")
+    @Query("SELECT n FROM News n WHERE " + VISIBLE + " ORDER BY n.publishTime DESC")
     Page<News> findLatestNews(Pageable pageable);
 
     /**

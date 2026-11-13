@@ -33,33 +33,44 @@ function loadButtons(page) {
   const base = apiBase()
   const version = (page.buttonLoadVersion || 0) + 1
   page.buttonLoadVersion = version
-  wx.request({
-    url: base + '/home/mini-program-buttons',
-    success({ data }) {
-      if (page.buttonLoadVersion !== version || !data || !data.success || !Array.isArray(data.data)) return
-      const entry = wx.getEnterOptionsSync ? wx.getEnterOptionsSync() : wx.getLaunchOptionsSync()
-      const sourceAppId = entry && entry.referrerInfo && entry.referrerInfo.appId
-      const groups = {}
-      const builtinButtons = {}
-      for (const button of data.data) {
-        if (button.deleted) {
-          builtinButtons[button.builtinKey] = { deleted: true }
-          continue
+  return new Promise(resolve => {
+    wx.request({
+      url: base + '/home/mini-program-buttons',
+      success({ data }) {
+        if (page.buttonLoadVersion !== version || !data || !data.success || !Array.isArray(data.data)) return resolve(false)
+        const entry = wx.getEnterOptionsSync ? wx.getEnterOptionsSync() : wx.getLaunchOptionsSync()
+        const sourceAppId = entry && entry.referrerInfo && entry.referrerInfo.appId
+        const groups = {}
+        const builtinButtons = {}
+        for (const button of data.data) {
+          if (button.deleted) {
+            builtinButtons[button.builtinKey] = { deleted: true }
+            continue
+          }
+          const imageUrl = button.image.startsWith('/service-icons/')
+            ? button.image.replace('/service-icons/', '/images/') : base + button.image
+          const entry = { ...button, imageUrl, launchApp: button.targetType === 'app' && sourceAppId === button.appId }
+          if (button.builtinKey) {
+            builtinButtons[button.builtinKey] = entry
+          } else {
+            if (!groups[button.section]) groups[button.section] = []
+            groups[button.section].push(entry)
+          }
         }
-        const imageUrl = button.image.startsWith('/service-icons/')
-          ? button.image.replace('/service-icons/', '/images/') : base + button.image
-        const entry = { ...button, imageUrl, launchApp: button.targetType === 'app' && sourceAppId === button.appId }
-        if (button.builtinKey) {
-          builtinButtons[button.builtinKey] = entry
-        } else {
-          if (!groups[button.section]) groups[button.section] = []
-          groups[button.section].push(entry)
+        const state = { customButtons: groups, builtinButtons }
+        if (Array.isArray(page.data.homeConvenienceButtons)) {
+          state.homeConvenienceButtons = [...(groups['便民服务'] || []), ...(groups['首页便民服务'] || [])]
         }
+        page.setData(state, () => {
+          resolve(true)
+          if (page.data.showSearchResults && page.data.searchKeyword) page.performSearch(page.data.searchKeyword)
+        })
+      },
+      fail(error) {
+        require('./network-diagnostic')(error)
+        resolve(false)
       }
-      page.setData({ customButtons: groups, builtinButtons }, () => {
-        if (page.data.showSearchResults && page.data.searchKeyword) page.performSearch(page.data.searchKeyword)
-      })
-    }
+    })
   })
 }
 

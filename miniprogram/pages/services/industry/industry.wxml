@@ -1,0 +1,48 @@
+<view class="page">
+  <view class="tabs"><view wx:for="{{tabs}}" wx:key="*this" data-i="{{index}}" bindtap="switchTab" class="{{tab === index ? 'active' : ''}}">{{item}}</view></view>
+  <view class="toolbar"><input placeholder="搜索名称、地点或内容" value="{{keyword}}" bindinput="search"/><button wx:if="{{tab === 0 || tab === 2}}" bindtap="toggleForm">{{writing ? '收起' : tab === 2 ? '申请作业' : '发布供需'}}</button></view>
+  <view wx:if="{{writing}}" class="card form">
+    <picker wx:if="{{tab === 0}}" range="{{['供应','求购']}}" bindchange="publishType">发布类型　{{publishKind ? '求购' : '供应'}} ▾</picker>
+    <input data-key="title" maxlength="120" bindinput="input" placeholder="{{tab === 2 ? '所需机型或作业项目' : '农产品名称'}}"/>
+    <input data-key="location" maxlength="120" bindinput="input" placeholder="{{tab === 2 ? '作业地点' : '交易地点'}}"/>
+    <picker wx:if="{{tab === 2}}" mode="date" data-key="workDate" bindchange="input">{{form.workDate || '选择作业日期'}} ▾</picker>
+    <label class="details-label" for="{{tab === 2 ? 'machine-details' : 'industry-details'}}">{{tab === 2 ? '作业内容' : '供需说明'}}（必填）</label>
+    <button wx:if="{{tab === 2}}" id="machine-details" class="machine-details" plain
+            aria-label="编辑作业内容" bindtap="editMachineDetails">
+      <text>{{form.details || '点击填写作业内容，例如：20 亩小麦需收割'}}</text>
+    </button>
+    <input wx:else id="industry-details" type="text" data-key="details" maxlength="4000"
+           bindinput="input" value="{{form.details}}" confirm-type="done"
+           placeholder="填写数量、价格和交付要求"/>
+    <input data-key="phone" maxlength="25" bindinput="input" placeholder="{{tab === 2 ? '联系电话（供调度使用）' : '联系电话（发布后公开）'}}"/>
+    <button loading="{{saving}}" disabled="{{saving}}" bindtap="submit">确认提交</button>
+  </view>
+  <view wx:if="{{tab === 0}}" class="filters"><text wx:for="{{kinds}}" wx:key="*this" class="{{kind === index ? 'chosen' : ''}}" data-i="{{index}}" bindtap="selectKind">{{item}}</text></view>
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <button wx:elif="{{failed}}" bindtap="load">加载失败，点击重试</button>
+  <view wx:elif="{{!visible.length}}" class="empty">{{keyword ? '没有匹配的信息' : tab === 2 ? '暂无作业申请' : '暂无已发布的信息'}}</view>
+  <block wx:else>
+    <view wx:for="{{visible}}" wx:key="id" class="card">
+      <text class="tag">{{tab === 2 ? item.state : item.kind}}</text><view class="title">{{item.title}}</view>
+      <text selectable class="body">{{item.details}}</text>
+      <view wx:if="{{item.location}}" class="meta">地点　{{item.location}}</view>
+      <view wx:if="{{item.phone}}" class="meta"><text selectable>电话　{{item.phone}}</text></view>
+      <view wx:if="{{item.workDate}}" class="meta">作业日期　{{item.workDate}}</view>
+      <view wx:if="{{item.dispatchNote}}" class="meta">调度反馈　{{item.dispatchNote}}</view>
+    </view>
+  </block>
+  <view wx:if="{{editorOpen}}" class="editor-mask">
+    <view class="editor-panel">
+      <view class="editor-title">作业内容</view>
+      <view class="editor-field">
+        <textarea class="editor-text" fixed="{{true}}" value="{{detailsDraft}}" bindinput="editDraft"
+                  maxlength="4000" cursor-spacing="24" aria-label="作业内容"
+                  placeholder="例如：20 亩小麦需收割"></textarea>
+      </view>
+      <view class="editor-actions">
+        <button class="cancel" bindtap="cancelDetails">取消</button>
+        <button bindtap="saveDetails">保存</button>
+      </view>
+    </view>
+  </view>
+</view>

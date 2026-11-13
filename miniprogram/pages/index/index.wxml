@@ -27,9 +27,8 @@
         <image class="carousel-image" 
                src="{{item.url}}" 
                mode="aspectFill" 
-               lazy-load="true"
-               bindtap="onCarouselTap"
-               data-index="{{index}}"></image>
+               data-list="carouselImages" data-index="{{index}}" binderror="onImageError"
+               bindtap="onCarouselTap"></image>
         <view class="carousel-overlay"></view>
       </swiper-item>
     </swiper>
@@ -86,8 +85,16 @@
                refresher-enabled="true" refresher-triggered="{{refresherTriggered}}"
                wx:if="{{!showSearchResults}}">
     
+    <!-- 首页广告位：与管理端小程序跳转配置同步 -->
+    <view class="home-ad" wx:for="{{customButtons['首页广告位']}}" wx:for-item="button" wx:key="id"
+          bindtap="onCustomButtonTap" data-button="{{button}}">
+      <image class="home-ad-image" src="{{button.imageUrl}}" mode="widthFix" aria-label="{{button.name}}" />
+      <button wx:if="{{button.launchApp}}" class="launch-app-hit" open-type="launchApp"
+              app-parameter="{{button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{button.name}}" />
+    </view>
+
     <!-- 快捷服务网格 -->
-    <view class="quick-services-grid" style="position: relative; left: 0rpx; top: 70rpx">
+    <view class="quick-services-grid">
       <!-- 第一行 -->
       <view class="service-row">
         <template wx:if="{{builtinButtons['交通出行:实时公交']}}" is="configuredButton" data="{{button: builtinButtons['交通出行:实时公交'], quick: true}}" />
@@ -159,7 +166,7 @@
     </view>
 
     <!-- 公告横幅 -->
-    <view class="announcement-banner" bindtap="onAnnouncementTap" style="position: relative; left: 0rpx; top: 74rpx">
+    <view class="announcement-banner" bindtap="onAnnouncementTap">
       <view class="announcement-content">
         <view class="announcement-title">凤城人力资源有限责任公司</view>
         <view class="announcement-subtitle">公开招聘工作人员报名入口</view>
@@ -168,7 +175,7 @@
     </view>
 
     <!-- 便民服务区域 -->
-    <view class="convenience-section" style="position: relative; left: 0rpx; top: 85rpx">
+    <view class="convenience-section">
       <view class="section-title">便民服务</view>
       <view class="convenience-grid">
         <template wx:if="{{builtinButtons['便民服务:儿童帮扶']}}" is="configuredButton" data="{{button: builtinButtons['便民服务:儿童帮扶'], quick: false}}" />
@@ -199,7 +206,15 @@
           </view>
           <text class="convenience-text">法律咨询</text>
         </view>
-        <block wx:for="{{customButtons['便民服务']}}" wx:for-item="button" wx:key="id"><template is="configuredButton" data="{{button: button}}" /></block>
+        <view wx:for="{{homeConvenienceButtons}}" wx:for-item="button" wx:key="id"
+              class="convenience-item" style="position:relative" bindtap="onCustomButtonTap" data-button="{{button}}">
+          <button wx:if="{{button.launchApp}}" class="launch-app-hit" open-type="launchApp"
+                  app-parameter="{{button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{button.name}}" />
+          <view class="convenience-icon-wrapper">
+            <image class="convenience-icon" src="{{button.imageUrl}}" mode="aspectFit" />
+          </view>
+          <text class="convenience-text">{{button.name}}</text>
+        </view>
       </view>
     </view>
 

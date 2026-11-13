@@ -27,7 +27,7 @@
           allow-clear
           @change="fetch"
         >
-          <a-select-option v-for="c in categories" :key="c" :value="c">{{ c }}</a-select-option>
+          <a-select-option v-for="c in (policyMode ? policyCategories.filter(c => c !== '政策速递') : categories)" :key="c" :value="c">{{ c }}</a-select-option>
         </a-select>
         <a-button @click="resetQuery">重置</a-button>
       </div>
@@ -38,7 +38,7 @@
         </a-button>
         <a-button type="primary" @click="openCreate">
           <template #icon><PlusOutlined /></template>
-          新增
+          新增{{ policyMode ? '政策' : '' }}
         </a-button>
       </a-space>
     </div>
@@ -66,7 +66,8 @@
         </template>
         <template v-else-if="column.key === 'status'">
           <a-tag :color="NewsStatusMap[record.status]?.color">
-            {{ NewsStatusMap[record.status]?.label }}
+            {{ policyMode && record.status === 'PUBLISHED' && dayjs(record.publishTime).isAfter(dayjs())
+                ? '定时发布' : NewsStatusMap[record.status]?.label }}
           </a-tag>
         </template>
         <template v-else-if="column.key === 'important'">
@@ -93,7 +94,7 @@
               </template>
             </a-dropdown>
             <a-popconfirm
-              title="确认删除该新闻？删除后无法恢复。"
+              :title="'确认删除该' + itemName + '？删除后无法恢复。'"
               ok-text="删除"
               ok-type="danger"
               @confirm="removeNews(record)"
@@ -108,7 +109,7 @@
     <!-- 新增/编辑 弹窗 -->
     <a-modal
       v-model:open="editVisible"
-      :title="editForm.id ? '编辑新闻' : '新增新闻'"
+      :title="(editForm.id ? '编辑' : '新增') + itemName"
       width="800px"
       :confirm-loading="submitting"
       :mask-closable="false"
@@ -119,13 +120,16 @@
         <a-row :gutter="16">
           <a-col :span="24">
             <a-form-item label="标题" name="title">
-              <a-input v-model:value="editForm.title" placeholder="请输入新闻标题" />
+              <a-input v-model:value="editForm.title" :placeholder="'请输入' + itemName + '标题'" />
             </a-form-item>
           </a-col>
 
           <a-col :span="8">
             <a-form-item label="分类" name="category">
-              <a-input v-model:value="editForm.category" placeholder="如：政策 / 新闻 / 活动" />
+              <a-select v-if="policyMode" v-model:value="editForm.category" placeholder="请选择政策分类">
+                <a-select-option v-for="c in policyCategories" :key="c" :value="c">{{ c }}</a-select-option>
+              </a-select>
+              <a-input v-else v-model:value="editForm.category" placeholder="如：政策 / 新闻 / 活动" />
             </a-form-item>
           </a-col>
 
@@ -161,6 +165,11 @@
                 <a-radio value="ARCHIVED">归档</a-radio>
               </a-radio-group>
             </a-form-item>
+            <a-form-item v-if="policyMode" label="发布时间" name="publishTime"
+              help="选择“发布”后，到设定时间会在小程序展示。">
+              <a-date-picker v-model:value="editForm.publishTime" show-time
+                value-format="YYYY-MM-DDTHH:mm:ss" format="YYYY-MM-DD HH:mm:ss" :allow-clear="false" />
+            </a-form-item>
             <a-form-item label="是否重要">
               <a-switch v-model:checked="editForm.important" />
               <span style="margin-left: 8px; color: #999; font-size: 12px">
@@ -195,8 +204,12 @@ import type { FormInstance, Rule } from 'ant-design-vue/es/form'
 import { newsApi, type News } from '@/api/news'
 import { NewsStatusMap } from '@/utils/enum'
 import { formatDateTime, buildImageUrl } from '@/utils/format'
+import dayjs from 'dayjs'
 import ImageUploader from '@/components/ImageUploader.vue'
 
+const props = defineProps<{ policyMode?: boolean }>()
+const policyCategories = ['惠民政策', '惠企政策', '政策速递', '政策公告']
+const itemName = computed(() => props.policyMode ? '政策' : '新闻')
 const loading = ref(false)
 const list = ref<News[]>([])
 const categories = ref<string[]>([])
@@ -254,7 +267,8 @@ const columns = computed(() => [
 async function fetch() {
   loading.value = true
   try {
-    const res = await newsApi.adminList({
+    const loadList = props.policyMode ? newsApi.adminPolicies : newsApi.adminList
+    const res = await loadList({
       keyword: query.keyword,
       category: query.category,
       status: query.status,
@@ -293,7 +307,8 @@ function openCreate() {
     summary: '',
     content: '',
     image: '',
-    category: '',
+    category: props.policyMode ? '惠民政策' : '',
+    publishTime: props.policyMode ? dayjs().format('YYYY-MM-DDTHH:mm:ss') : undefined,
     author: '',
     source: '',
     status: 'DRAFT',
@@ -310,7 +325,8 @@ function openEdit(record: News) {
     summary: record.summary,
     content: record.content,
     image: record.image,
-    category: record.category,
+    category: props.policyMode && !policyCategories.includes(record.category || '') ? undefined : record.category,
+    publishTime: record.publishTime ? dayjs(record.publishTime).format('YYYY-MM-DDTHH:mm:ss') : undefined,
     author: record.author,
     source: record.source,
     status: record.status,
@@ -337,6 +353,7 @@ async function submit() {
       author: editForm.author,
       source: editForm.source,
       status: editForm.status,
+      ...(props.policyMode ? { publishTime: editForm.publishTime } : {}),
       important: editForm.important
     }
     if (editForm.id) {
@@ -368,7 +385,7 @@ async function toggleImportant(record: News) {
 async function changeStatus(record: News, status: string) {
   try {
     await newsApi.update(record.id, { status: status as News['status'] })
-    record.status = status as News['status']
+    await fetch()
     message.success('状态已更新')
   } catch (e: unknown) {
     message.error((e as Error).message || '操作失败')
@@ -387,7 +404,7 @@ async function removeNews(record: News) {
 
 onMounted(async () => {
   try {
-    categories.value = await newsApi.categories()
+    if (!props.policyMode) categories.value = await newsApi.categories()
   } catch {
     /* ignore */
   }

@@ -1,8 +1,15 @@
 // config.js - API配置文件
 const config = {
-  // 开发环境配置（开发者工具/体验版调试时使用，指向已部署的服务器）
+  // 开发环境配置（本机微信开发者工具）
   development: {
-    baseURL: 'https://zhad.fbtohome.cn/api',
+    baseURL: 'http://localhost:8094/api',
+    timeout: 10000,
+    debug: true
+  },
+
+  // 真机开发调试：手机与电脑需处于同一局域网；电脑 IP 变化时更新此地址。
+  deviceDevelopment: {
+    baseURL: 'http://192.168.1.3:8094/api',
     timeout: 10000,
     debug: true
   },
@@ -19,7 +26,10 @@ const config = {
 const getCurrentConfig = () => {
   // 可以根据实际需要判断环境
   const isDev = wx.getAccountInfoSync().miniProgram.envVersion === 'develop'
-  return isDev ? config.development : config.production
+  if (!isDev) return config.production
+  return wx.getSystemInfoSync().platform === 'devtools'
+    ? config.development
+    : config.deviceDevelopment
 }
 
 module.exports = {

@@ -31,7 +31,7 @@ public class WebConfig implements WebMvcConfigurer {
 
         // /images/** → {imageBaseDir}/**（支持子目录，如 banners/2026-05/xxx.jpg）
         registry.addResourceHandler("/images/**")
-                .addResourceLocations("file:" + absoluteImageDir + "/")
+                .addResourceLocations(Paths.get(absoluteImageDir).toUri().toASCIIString().replaceAll("/+$", "") + "/")
                 .setCachePeriod(3600);
     }
 
@@ -65,6 +65,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/**")
                 .excludePathPatterns(
                         "/auth/**",
+                        "/integrations/handling-result",
                         "/admin/auth/login",
                         "/admin/account/register",  // 管理员注册申请（无需登录）
                         "/admin/account/login",     // 管理员登录（无需登录）

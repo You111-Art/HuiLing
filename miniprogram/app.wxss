@@ -11,9 +11,6 @@
 
 /* 全局隐藏调试浮动元素 */
 .vconsole, .vConsole,
-[class*="debug"], [class*="Debug"], [class*="DEBUG"],
-[class*="float"], [class*="Float"], [class*="FLOAT"],
-[class*="dev"], [class*="Dev"], [class*="DEV"],
 .floating-debug, .debug-float, .dev-float,
 .floating-notification, .debug-notification,
 .debug-panel, .dev-panel, .floating-panel,

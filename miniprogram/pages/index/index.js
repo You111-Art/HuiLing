@@ -15,7 +15,7 @@ const builtinKeys = {
 }
 const app = getApp()
 const { formatTime } = require('../../utils/util')
-const config = require('../../utils/config.js')
+const { imageUrl, onImageError } = require('../../utils/image.js')
 
 const miniProgramLinks = require('../../utils/mini-program-links')
 
@@ -23,6 +23,7 @@ Component({
   data: {
     builtinButtons: {},
     customButtons: {},
+    homeConvenienceButtons: [],
     refresherTriggered: false,
     searchKeyword: '',
     showSearchResults: false,
@@ -56,7 +57,6 @@ Component({
 
   lifetimes: {
     attached() {
-      this.loadData()
       this.loadHomeBanners() // 加载首页轮播图
       this.initAllServices()
     }
@@ -70,16 +70,8 @@ Component({
     onLaunchAppError: miniProgramLinks.showAppUnavailable,
     onCustomButtonTap: miniProgramLinks.openButton,
     // 获取后端图片URL
-    getBackendImageUrl(imagePath) {
-      if (!imagePath) return ''
-      // 如果已经是完整URL，直接返回
-      if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-        return imagePath
-      }
-      // 使用专门的图片控制器路径，绕过JWT拦截器
-      // 将 /images/banners/xxx.jpg 转换为 http://localhost:8080/api/images/banners/xxx.jpg
-      return `${config.baseURL}${imagePath}`
-    },
+    getBackendImageUrl: imageUrl,
+    onImageError,
 
     // 加载首页轮播图数据
     async loadHomeBanners() {
@@ -91,7 +83,7 @@ Component({
         
         console.log('首页轮播图API响应:', response)
         
-        if (response && Array.isArray(response)) {
+        if (Array.isArray(response) && response.length) {
           // 转换数据格式并设置图片URL
           const carouselImages = response.map(banner => ({
             id: banner.id,
@@ -232,12 +224,6 @@ Component({
     },
 
     // 加载数据
-    loadData() {
-      // 重新加载轮播图数据
-      this.loadHomeBanners()
-      console.log('加载首页数据')
-    },
-
     // 搜索输入处理
     onSearchInput(e) {
       const keyword = e.detail.value
@@ -341,22 +327,16 @@ Component({
     },
 
     // 下拉刷新
-    onPullDownRefresh() {
-      this.setData({
-        refresherTriggered: true
-      })
-      
-      // 模拟刷新数据
-      setTimeout(() => {
-        this.loadData()
-        this.setData({
-          refresherTriggered: false
-        })
-        wx.showToast({
-          title: '刷新成功',
-          icon: 'success'
-        })
-      }, 1500)
+    async onPullDownRefresh() {
+      if (this.data.refresherTriggered) return
+      this.setData({ refresherTriggered: true })
+      try {
+        miniProgramLinks.refresh()
+        const [loaded] = await Promise.all([miniProgramLinks.loadButtons(this), this.loadHomeBanners()])
+        wx.showToast({ title: loaded ? '刷新成功' : '服务按钮加载失败，请重试', icon: loaded ? 'success' : 'none' })
+      } finally {
+        this.setData({ refresherTriggered: false })
+      }
     },
 
     // 滚动到底部

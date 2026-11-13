@@ -2,7 +2,7 @@
   <a-card title="小程序跳转配置" style="margin-top: 16px">
     <a-card v-for="group in groups" :key="group.name" :title="group.name" size="small" class="button-group">
       <template v-if="sections.includes(group.name)" #extra>
-        <a-button type="primary" size="small" @click="open(group.name)">新增按钮</a-button>
+        <a-button type="primary" size="small" @click="open(group.name)">{{ group.name === '首页广告位' ? '新增广告' : '新增按钮' }}</a-button>
       </template>
       <a-table :columns="columns" :data-source="group.buttons" :loading="loading" :pagination="false" :row-key="rowKey">
         <template #bodyCell="{column, record}">
@@ -22,8 +22,8 @@
     <a-modal v-model:open="visible" :title="draft.id || draft.builtinKey ? '修改按钮' : '新增按钮'" :confirm-loading="saving" @ok="save">
       <a-form layout="vertical">
         <a-form-item label="显示位置" required><a-select v-if="draft.id && !draft.builtinKey" v-model:value="draft.section" :options="sectionOptions" /><span v-else>{{ draft.section }}</span></a-form-item>
-        <a-form-item label="按钮名称" required><a-input v-model:value="draft.name" :maxlength="32" /></a-form-item>
-        <a-form-item label="按钮图片" required><ImageUploader v-model="draft.image" category="buttons" hint="上传按钮图片" /></a-form-item>
+        <a-form-item :label="draft.section === '首页广告位' ? '广告名称' : '按钮名称'" required><a-input v-model:value="draft.name" :maxlength="32" /></a-form-item>
+        <a-form-item :label="draft.section === '首页广告位' ? '广告图片' : '按钮图片'" required><ImageUploader v-model="draft.image" category="buttons" :hint="draft.section === '首页广告位' ? '建议上传宽幅图片（例如 750 × 200），首页按原比例展示' : '上传按钮图片'" /></a-form-item>
         <a-form-item label="跳转类型" required>
           <a-select v-model:value="draft.targetType" :options="types" @change="resetTarget" />
         </a-form-item>
@@ -60,13 +60,13 @@ function resetTarget() {
   draft.value.path = ''
 }
 interface Button { deleted?: number; builtinKey?: string; unavailable?: boolean; targetType: TargetType; id?: number; section: string; name: string; image: string; appId: string; path: string }
-const sections = ['首页快捷服务', '便民服务', '政务服务', '交通出行', '民生服务', '文化教育']
+const sections = ['首页广告位', '首页快捷服务', '首页便民服务', '政务服务', '交通出行', '民生服务', '文化教育']
 const columns = [
   { title: '图片', key: 'image' }, { title: '按钮名称', dataIndex: 'name' },
   { title: '跳转目标', key: 'destination' }, { title: '操作', key: 'actions' }
 ]
 const imageBase = (import.meta.env.VITE_API_BASE || '/api')
-const empty = (): Button => ({ targetType: 'internal', section: '便民服务', name: '', image: '', appId: '', path: '' })
+const empty = (): Button => ({ targetType: 'internal', section: '首页快捷服务', name: '', image: '', appId: '', path: '' })
 const draft = ref<Button>(empty())
 const buttons = ref<Button[]>([])
 function rowKey(row: Button) {
@@ -86,6 +86,10 @@ const groups = computed(() => {
   const all = [...builtin, ...buttons.value.filter(b => !b.builtinKey)]
   return sections.map(name => {
     const items = all.filter(button => !button.deleted && button.section === name)
+    if (name === '首页便民服务') {
+      // 首页先展示原便民服务入口，再展示首页专属的自定义按钮。
+      items.unshift(...all.filter(button => !button.deleted && button.section === '便民服务'))
+    }
     if (name === '首页快捷服务') items.unshift(...builtin.filter((b, i) => !b.deleted && builtinServices[i].appId))
     return { name, buttons: items }
   })

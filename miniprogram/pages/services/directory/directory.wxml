@@ -1,0 +1,17 @@
+<view class="directory">
+  <input class="search" placeholder="搜索电话号码、名称或业务" value="{{query}}" bindinput="search" confirm-type="search" />
+  <view class="tabs">
+    <button wx:for="{{categories}}" wx:key="*this" class="tab {{category === item ? 'active' : ''}}" data-category="{{item}}" bindtap="changeCategory">{{item}}</button>
+  </view>
+  <view wx:for="{{results}}" wx:key="id" class="card">
+    <view class="kind">{{item.category}}</view>
+    <view class="name">{{item.name}}</view>
+    <view>{{item.service}}</view>
+    <button class="phone" data-phone="{{item.phone}}" bindtap="dial">拨打 {{item.phone}}</button>
+    <view class="meta" data-url="{{item.url}}" bindtap="copySource">来源：{{item.source}}（复制链接）</view>
+    <view class="meta">通讯录更新：{{item.updated}}</view>
+  </view>
+  <view class="empty" wx:if="{{loading}}">正在加载通讯录…</view>
+  <button wx:elif="{{failed}}" bindtap="load">加载失败，点击重试</button>
+  <view class="empty" wx:elif="{{!results.length}}">未找到匹配的电话，请更换关键词或分类。</view>
+</view>

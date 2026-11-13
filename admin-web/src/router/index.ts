@@ -4,6 +4,7 @@ import { useUserStore } from '@/store/user'
 const BasicLayout = () => import('@/layouts/BasicLayout.vue')
 
 export const adminMenuRoutes: RouteRecordRaw[] = [
+  { path: '/investment', name: 'Investment', component: () => import('@/views/Investment.vue'), meta: { title: '招商服务', group: '政务服务' } },
   {
     path: '/dashboard',
     name: 'Dashboard',
@@ -33,6 +34,25 @@ export const adminMenuRoutes: RouteRecordRaw[] = [
     name: 'HomeBannerList',
     component: () => import('@/views/home-banner/HomeBannerList.vue'),
     meta: { title: '首页轮播图', icon: 'PictureOutlined' }
+  },
+  {
+    path: '/industry',
+    name: 'Industry',
+    component: () => import('@/views/Industry.vue'),
+    meta: { title: '产业发展', group: '乡镇文化' }
+  },
+  {
+    path: '/government-directory',
+    name: 'GovernmentDirectory',
+    component: () => import('@/views/GovernmentDirectory.vue'),
+    meta: { title: '政府通讯录', group: '政务服务' }
+  },
+  {
+    path: '/policies',
+    name: 'Policies',
+    component: () => import('@/views/news/NewsList.vue'),
+    props: { policyMode: true },
+    meta: { title: '智慧政务', icon: 'ReadOutlined' }
   },
   {
     path: '/news',

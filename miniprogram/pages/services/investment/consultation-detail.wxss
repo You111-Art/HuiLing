@@ -1,0 +1,8 @@
+.page { min-height:100vh; box-sizing:border-box; padding:28rpx; background:#f4f7fb; color:#22344c; padding-bottom:calc(28rpx + env(safe-area-inset-bottom)); }
+.status { color:#1767a5; font-size:28rpx; padding:12rpx 4rpx; }
+.card { background:#fff; padding:30rpx; margin-top:20rpx; border-radius:16rpx; }
+.heading { font-size:32rpx; font-weight:600; }
+.muted { color:#69788c; font-size:24rpx; margin:20rpx 0; line-height:1.6; }
+.body { display:block; font-size:30rpx; white-space:pre-wrap; word-break:break-all; line-height:1.8; }
+.empty { text-align:center; padding:80rpx 20rpx; color:#69788c; }
+.empty button { margin-top:24rpx; }

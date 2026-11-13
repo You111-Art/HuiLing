@@ -1,0 +1,12 @@
+page { background: #f4f7fa; color: #243949; }
+.directory { padding: 28rpx; font-size: 28rpx; }
+.search, .card { background: white; padding: 24rpx; border-radius: 18rpx; }
+.tabs { display: flex; margin: 24rpx 0; }
+.tabs .tab { margin: 0 16rpx 0 0; padding: 0 32rpx; width: auto; font-size: 28rpx; }
+.active, .card .phone { color: white; background: #086fa9; }
+.card { margin-bottom: 20rpx; line-height: 1.6; }
+.kind { font-size: 24rpx; color: #086fa9; }
+.name { font-size: 34rpx; font-weight: bold; }
+.card .phone { width: 100%; margin: 20rpx 0; font-size: 30rpx; }
+.meta, .empty { font-size: 24rpx; color: #526578; }
+.empty { text-align: center; padding: 48rpx 0; }

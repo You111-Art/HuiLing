@@ -89,7 +89,8 @@ instance.interceptors.response.use(
 )
 
 export function request<T = unknown>(config: AxiosRequestConfig): Promise<T> {
-  return instance.request<unknown, T>(config)
+  // The response interceptor above unwraps the API payload. 
+  return instance.request<unknown, unknown>(config) as Promise<T>
 }
 
 export default instance

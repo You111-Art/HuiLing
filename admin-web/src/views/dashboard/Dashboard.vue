@@ -1,7 +1,7 @@
 <template>
   <div class="page-container">
-    <a-row :gutter="16">
-      <a-col :xs="24" :sm="12" :md="6" v-for="card in cards" :key="card.key">
+    <a-row :gutter="[16, 16]">
+      <a-col :xs="24" :sm="12" :md="8" :xl="4" v-for="card in cards" :key="card.key">
         <a-card :loading="loading" hoverable @click="card.to && $router.push(card.to)">
           <a-statistic :title="card.title" :value="card.value as any" />
           <div class="card-desc">{{ card.desc }}</div>
@@ -40,6 +40,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, nextTick } from 'vue'
 import * as echarts from 'echarts'
+import { request } from '@/api/request'
 import { feedbackApi } from '@/api/feedback'
 import { childrenAssistanceApi } from '@/api/childrenAssistance'
 import { elderlyApi } from '@/api/elderly'
@@ -53,8 +54,18 @@ const feedbackStats = ref<Record<string, number>>({})
 const childrenStats = ref<Record<string, number>>({})
 const pendingElderlyTotal = ref(0)
 const pendingVenueTotal = ref(0)
+const pendingInvestmentTotal = ref<number | null>(null)
+let refreshTimer: ReturnType<typeof setInterval> | undefined
+const investmentTo = '/investment?mode=consultations&status=PENDING' 
 
 const cards = computed(() => [
+  {
+    key: 'investment-pending',
+    title: '待回复投资咨询',
+    value: pendingInvestmentTotal.value ?? '—',
+    desc: pendingInvestmentTotal.value === null ? '暂未获取数据，请刷新重试' : '点击查看并回复投资者咨询',
+    to: investmentTo
+  },
   {
     key: 'feedback-pending',
     title: '待处理反馈',
@@ -115,19 +126,27 @@ const todoItems = computed(() => {
       to: '/venue-booking'
     })
   }
+  if ((pendingInvestmentTotal.value ?? 0) > 0) {
+    list.unshift({ title: `${pendingInvestmentTotal.value} 条待回复投资咨询`, desc: '招商服务有咨询等待回复', to: investmentTo })
+  }
   return list
 })
 
 async function loadAll() {
+  if (loading.value) return
   loading.value = true
   try {
     const results = await Promise.allSettled([
       feedbackApi.statistics(),
       childrenAssistanceApi.statistics(),
       elderlyApi.pending({ page: 0, size: 1 }),
-      venueBookingApi.all({ page: 0, size: 1, status: 'PENDING' })
+      venueBookingApi.all({ page: 0, size: 1, status: 'PENDING' }),
+      request<{ status: string }[]>({ url: '/admin/investment/consultations' })
     ])
 
+    pendingInvestmentTotal.value = results[4].status === 'fulfilled'
+      ? results[4].value.filter(row => row.status === 'PENDING').length
+      : null
     if (results[0].status === 'fulfilled') {
       feedbackStats.value = results[0].value as Record<string, number>
     }
@@ -174,10 +193,14 @@ function renderPie() {
 
 onMounted(() => {
   loadAll()
+  refreshTimer = setInterval(() => { if (!document.hidden) loadAll() }, 30000)
+  window.addEventListener('focus', loadAll)
   window.addEventListener('resize', onResize)
 })
 
 onBeforeUnmount(() => {
+  clearInterval(refreshTimer)
+  window.removeEventListener('focus', loadAll)
   chartInstance?.dispose()
   window.removeEventListener('resize', onResize)
 })
