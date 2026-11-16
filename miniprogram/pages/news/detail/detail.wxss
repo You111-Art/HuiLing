@@ -207,3 +207,14 @@
   }
   
 }
+
+.news-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx 16rpx;
+}
+
+.news-time {
+  font-size: 22rpx;
+  color: #999;
+}

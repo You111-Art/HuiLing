@@ -1,0 +1,28 @@
+interface ButtonDraft {
+  id?: number
+  builtinKey?: string
+  section: string
+  name: string
+  image: string
+  targetType: 'internal' | 'mini' | 'web' | 'app'
+  appId: string
+  path: string
+}
+
+// Only send fields accepted by the backend Button DTO. IDs belong in the URL.
+export function buttonSaveRequest(draft: ButtonDraft) {
+  const editingCustom = draft.id && !draft.builtinKey
+  return {
+    url: '/admin/mini-program-buttons' + (editingCustom ? '/' + draft.id : ''),
+    method: editingCustom ? 'PUT' as const : 'POST' as const,
+    data: {
+      ...(draft.builtinKey ? { builtinKey: draft.builtinKey } : {}),
+      section: draft.section,
+      name: draft.name.trim(),
+      image: draft.image,
+      targetType: draft.targetType,
+      appId: draft.appId.trim(),
+      path: draft.path.trim()
+    }
+  }
+}

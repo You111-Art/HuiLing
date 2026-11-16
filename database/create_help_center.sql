@@ -1,0 +1,6 @@
+-- Execute before deployment.
+CREATE TABLE IF NOT EXISTS help_center (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(100) NOT NULL,
+  content MEDIUMTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

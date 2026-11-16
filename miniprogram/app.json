@@ -2,6 +2,8 @@
   "pages": [
     "pages/index/index",
     "pages/profile/profile",
+    "pages/profile/help-center/help-center",
+    "pages/profile/help-center/detail",
     "pages/profile/notifications/list",
     "pages/profile/notifications/detail",
     "pages/profile-edit/profile-edit",
@@ -9,7 +11,6 @@
     "pages/profile/feedback/feedback",
     "pages/profile/card-wallet/card-wallet",
     "pages/profile/my-points/my-points",
-    "pages/services/services",
     "pages/services/investment/investment",
     "pages/services/investment/consultation-detail",
     "pages/services/industry/industry",
@@ -51,12 +52,6 @@
         "iconPath": "images/index.png",
         "selectedIconPath": "images/index-active.png",
         "text": "首页"
-      },
-      {
-        "pagePath": "pages/services/services",
-        "iconPath": "images/services.png",
-        "selectedIconPath": "images/services-active.png",
-        "text": "服务"
       },
       {
         "pagePath": "pages/news/news",

@@ -58,6 +58,7 @@ public class MiniProgramLinkController {
     public ApiResponse<?> createButton(@Valid @RequestBody Button button,
             @RequestHeader("Authorization") String authorization, @RequestAttribute("userId") Long id) {
         requireEditor(authorization, id);
+        normalizeHomeDestination(button);
         if (button.builtinKey != null) {
             jdbc.update("INSERT INTO mini_program_buttons(builtin_key,section,name,image,app_id,target_type,path) VALUES (?,?,?,?,?,?,?) "
                     + "ON DUPLICATE KEY UPDATE name=VALUES(name),image=VALUES(image),app_id=VALUES(app_id),target_type=VALUES(target_type),path=VALUES(path)",
@@ -73,6 +74,7 @@ public class MiniProgramLinkController {
     public ApiResponse<?> editButton(@PathVariable Long buttonId, @Valid @RequestBody Button button,
             @RequestHeader("Authorization") String authorization, @RequestAttribute("userId") Long id) {
         requireEditor(authorization, id);
+        normalizeHomeDestination(button);
         int count = jdbc.update("UPDATE mini_program_buttons SET section=?,name=?,image=?,app_id=?,target_type=?,path=? WHERE id=?",
             button.section, button.name.trim(), button.image, button.appId, button.targetType, button.path, buttonId);
         return count == 1 ? ApiResponse.success("已保存") : ApiResponse.error("按钮不存在");
@@ -95,6 +97,14 @@ public class MiniProgramLinkController {
         return ApiResponse.success("已删除");
     }
 
+    // Keep existing section and builtin keys so saved overrides remain effective on home.
+    private void normalizeHomeDestination(Button button) {
+        if (button.appId.isEmpty() && (button.targetType == null || "internal".equals(button.targetType))
+                && button.path.matches("pages/services/services(?:\\?.*)?")) {
+            button.path = "pages/index/index";
+        }
+    }
+
     @lombok.Getter
     @lombok.Setter
     public static class Button {
@@ -104,7 +114,7 @@ public class MiniProgramLinkController {
         private String builtinKey;
         @NotNull @Size(max = 1024)
         private String path;
-        @NotNull @Pattern(regexp = "首页广告位|首页快捷服务|首页便民服务|便民服务|政务服务|交通出行|民生服务|文化教育")
+        @NotNull @Pattern(regexp = "首页广告位|生活信息|今日安定|便民导航|智慧政策|产业发展|招商服务|其他功能|首页快捷服务|首页便民服务|便民服务|政务服务|交通出行|民生服务|文化教育")
         private String section;
         @javax.validation.constraints.NotBlank @Size(max = 32)
         private String name;

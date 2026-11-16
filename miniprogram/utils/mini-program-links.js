@@ -86,8 +86,8 @@ function openButton(event) {
     return showAppUnavailable()
   }
   if (appId) return wx.navigateToMiniProgram({ appId, path, fail })
-  const url = '/' + path
-  const tabs = ['/pages/index/index', '/pages/services/services', '/pages/news/news', '/pages/profile/profile']
+  const url = ('/' + path).replace(/^\/pages\/services\/services(?=\?|$)/, '/pages/index/index')
+  const tabs = ['/pages/index/index', '/pages/news/news', '/pages/profile/profile']
   if (tabs.includes(url.split('?')[0])) return wx.switchTab({ url: url.split('?')[0], fail })
   wx.navigateTo({ url, fail })
 }

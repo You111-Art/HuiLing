@@ -1,0 +1,20 @@
+<view class="search-header">
+  <view class="search-box">
+    <icon type="search" size="18" color="#8b98a9" />
+    <input class="search-input" value="{{keyword}}" bindinput="onSearchInput" placeholder="搜索问题或关键词" placeholder-class="search-placeholder" confirm-type="search" maxlength="100" aria-label="搜索帮助标题和内容" />
+    <view wx:if="{{keyword}}" class="clear-search" bindtap="clearSearch" role="button" aria-label="清空搜索"><icon type="clear" size="16" color="#a1adbc" /></view>
+  </view>
+</view>
+<view class="page">
+  <view wx:if="{{loading}}" class="state"><view class="state-title">正在加载帮助内容…</view></view>
+  <view wx:elif="{{failed}}" class="state"><view class="state-title">暂时无法加载</view><view class="state-description">请检查网络连接后重试</view><button class="retry" bindtap="loadContent" size="mini">重新加载</button></view>
+  <view wx:elif="{{!items.length}}" class="state"><view class="state-title">暂无帮助内容</view><view class="state-description">帮助指引正在准备中，请稍后再来</view></view>
+  <block wx:else>
+    <view class="list-heading"><text class="section-title">{{searching ? '搜索结果' : '全部帮助'}}</text><text class="result-count">{{filteredItems.length}} 条</text></view>
+    <view wx:if="{{!filteredItems.length}}" class="state"><view class="state-title">没有找到相关帮助</view><view class="state-description">试试更简短的关键词，或查看全部帮助</view><button class="retry" bindtap="clearSearch" size="mini">查看全部帮助</button></view>
+    <view wx:for="{{filteredItems}}" wx:key="id" class="card" hover-class="card-pressed" bindtap="openDetail" data-id="{{item.id}}" role="button" aria-label="{{item.title}}，查看详情">
+      <view class="card-heading"><view class="title">{{item.title}}</view><text class="arrow">›</text></view>
+      <text class="summary">{{item.summary}}</text>
+    </view>
+  </block>
+</view>

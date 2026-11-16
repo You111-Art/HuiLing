@@ -1,0 +1,9 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="state">正在加载帮助内容…</view>
+  <view wx:elif="{{failed}}" class="state">帮助内容加载失败<button bindtap="loadContent" size="mini">重新加载</button></view>
+  <view wx:elif="{{!item}}" class="state">该帮助内容不存在或已移除</view>
+  <view wx:else class="article">
+    <view class="title">{{item.title}}</view>
+    <text class="content" selectable>{{item.content}}</text>
+  </view>
+</view>

@@ -57,6 +57,7 @@
           <view class="news-footer">
             <view class="news-meta">
               <text class="news-source">{{item.source}}</text>
+              <text class="news-time" wx:if="{{item.time}}">发布时间：{{item.time}}</text>
             </view>
           </view>
         </view>

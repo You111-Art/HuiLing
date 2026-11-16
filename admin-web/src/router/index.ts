@@ -4,6 +4,7 @@ import { useUserStore } from '@/store/user'
 const BasicLayout = () => import('@/layouts/BasicLayout.vue')
 
 export const adminMenuRoutes: RouteRecordRaw[] = [
+  { path: '/help-center', name: 'HelpCenter', component: () => import('@/views/HelpCenter.vue'), meta: { title: '帮助中心', group: '运营管理' } },
   { path: '/investment', name: 'Investment', component: () => import('@/views/Investment.vue'), meta: { title: '招商服务', group: '政务服务' } },
   {
     path: '/dashboard',

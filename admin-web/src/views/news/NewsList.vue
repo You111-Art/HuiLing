@@ -66,7 +66,7 @@
         </template>
         <template v-else-if="column.key === 'status'">
           <a-tag :color="NewsStatusMap[record.status]?.color">
-            {{ policyMode && record.status === 'PUBLISHED' && dayjs(record.publishTime).isAfter(dayjs())
+            {{ record.status === 'PUBLISHED' && record.publishTime && dayjs(record.publishTime).isAfter(dayjs())
                 ? '定时发布' : NewsStatusMap[record.status]?.label }}
           </a-tag>
         </template>
@@ -165,9 +165,9 @@
                 <a-radio value="ARCHIVED">归档</a-radio>
               </a-radio-group>
             </a-form-item>
-            <a-form-item v-if="policyMode" label="发布时间" name="publishTime"
+            <a-form-item label="发布时间" name="publishTime"
               help="选择“发布”后，到设定时间会在小程序展示。">
-              <a-date-picker v-model:value="editForm.publishTime" show-time
+              <a-date-picker v-model:value="editForm.publishTime" placeholder="选择发布时间" show-time
                 value-format="YYYY-MM-DDTHH:mm:ss" format="YYYY-MM-DD HH:mm:ss" :allow-clear="false" />
             </a-form-item>
             <a-form-item label="是否重要">
@@ -308,7 +308,7 @@ function openCreate() {
     content: '',
     image: '',
     category: props.policyMode ? '惠民政策' : '',
-    publishTime: props.policyMode ? dayjs().format('YYYY-MM-DDTHH:mm:ss') : undefined,
+    publishTime: undefined,
     author: '',
     source: '',
     status: 'DRAFT',
@@ -353,7 +353,7 @@ async function submit() {
       author: editForm.author,
       source: editForm.source,
       status: editForm.status,
-      ...(props.policyMode ? { publishTime: editForm.publishTime } : {}),
+      publishTime: editForm.publishTime,
       important: editForm.important
     }
     if (editForm.id) {

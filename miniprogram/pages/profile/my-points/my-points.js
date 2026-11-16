@@ -425,7 +425,7 @@ Page({
   // 前往服务页面
   goToServices(task) {
     wx.switchTab({
-      url: '/pages/services/services'
+      url: '/pages/index/index'
     })
   },
 

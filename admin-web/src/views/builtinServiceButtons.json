@@ -145,5 +145,26 @@
     "image": "/service-icons/venue-booking.png",
     "appId": "",
     "path": "/pages/services/venue-booking/venue-booking"
+  },
+  {
+    "section": "政务服务",
+    "name": "智慧政策",
+    "image": "/service-icons/news-active.png",
+    "appId": "",
+    "path": "/pages/services/smart-policy/smart-policy"
+  },
+  {
+    "section": "政务服务",
+    "name": "招商服务",
+    "image": "/service-icons/news-active.png",
+    "appId": "",
+    "path": "/pages/services/investment/investment"
+  },
+  {
+    "section": "交通出行",
+    "name": "找充电桩",
+    "image": "/service-icons/navigation.png",
+    "appId": "wx7643d5f831302ab0",
+    "path": ""
   }
 ]

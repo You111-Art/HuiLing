@@ -28,6 +28,7 @@
         <!-- 元信息 -->
         <view class="news-meta">
           <text class="news-source">{{newsDetail.source}}</text>
+              <text class="news-time" wx:if="{{newsDetail.time}}">发布时间：{{newsDetail.time}}</text>
         </view>
       </view>
 

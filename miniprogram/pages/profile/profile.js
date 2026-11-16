@@ -559,10 +559,7 @@ Component({
           })
           break
         case 'help':
-          wx.showToast({
-            title: '帮助中心功能开发中',
-            icon: 'none'
-          })
+          wx.navigateTo({ url: '/pages/profile/help-center/help-center' })
           break
         case 'feedback':
           wx.navigateTo({

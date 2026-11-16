@@ -9,6 +9,17 @@
           <text class="{{quick ? 'service-text' : 'convenience-text'}}">{{button.name}}</text>
         </view>
 </template>
+<template name="categoryButton">
+<view wx:if="{{!button.deleted}}" class="{{quick ? 'service-item' : 'convenience-item'}}"
+              bindtap="onCustomButtonTap" data-button="{{button}}" style="position:relative">
+          <button wx:if="{{button.launchApp}}" class="launch-app-hit" open-type="launchApp"
+                  app-parameter="{{button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{button.name}}" />
+          <view class="{{quick ? 'service-icon-wrapper' : 'convenience-icon-wrapper'}}">
+            <image class="{{quick ? 'service-icon' : 'convenience-icon'}}" src="{{button.imageUrl}}" mode="aspectFit" />
+          </view>
+          <text class="{{quick ? 'service-text' : 'convenience-text'}}">{{button.name}}</text>
+        </view>
+</template>
 <!--index.wxml-->
 <view class="page">
   <!-- 顶部背景轮播区域 -->
@@ -85,138 +96,23 @@
                refresher-enabled="true" refresher-triggered="{{refresherTriggered}}"
                wx:if="{{!showSearchResults}}">
     
-    <!-- 首页广告位：与管理端小程序跳转配置同步 -->
-    <view class="home-ad" wx:for="{{customButtons['首页广告位']}}" wx:for-item="button" wx:key="id"
-          bindtap="onCustomButtonTap" data-button="{{button}}">
-      <image class="home-ad-image" src="{{button.imageUrl}}" mode="widthFix" aria-label="{{button.name}}" />
-      <button wx:if="{{button.launchApp}}" class="launch-app-hit" open-type="launchApp"
-              app-parameter="{{button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{button.name}}" />
+    <view class="home-ad" wx:for="{{customButtons['首页广告位']}}" wx:for-item="button" wx:key="id" bindtap="onCustomButtonTap" data-button="{{button}}">
+      <image class="home-ad-image" src="{{button.imageUrl}}" mode="widthFix" />
+      <view class="ad-caption"><text>精选推荐 · {{button.name}}</text><text>查看详情 ›</text></view>
+      <button wx:if="{{button.launchApp}}" class="launch-app-hit" open-type="launchApp" app-parameter="{{button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{button.name}}" />
     </view>
-
-    <!-- 快捷服务网格 -->
-    <view class="quick-services-grid">
-      <!-- 第一行 -->
-      <view class="service-row">
-        <template wx:if="{{builtinButtons['交通出行:实时公交']}}" is="configuredButton" data="{{button: builtinButtons['交通出行:实时公交'], quick: true}}" />
-        <view wx:else class="service-item" bindtap="onServiceTap" data-type="bus">
-          <view class="service-icon-wrapper bus-icon">
-            <image class="service-icon" src="/images/bus-realtime.png" mode="aspectFit"></image>
-          </view>
-          <text class="service-text">实时公交</text>
-        </view>
-        <template wx:if="{{builtinButtons['交通出行:出行导航']}}" is="configuredButton" data="{{button: builtinButtons['交通出行:出行导航'], quick: true}}" />
-        <view wx:else class="service-item" bindtap="onServiceTap" data-type="navigation">
-          <view class="service-icon-wrapper navigation-icon">
-            <image class="service-icon" src="/images/navigation.png" mode="aspectFit"></image>
-          </view>
-          <text class="service-text">出行导航</text>
-        </view>
-        <template wx:if="{{builtinButtons['民生服务:菜鸟速递']}}" is="configuredButton" data="{{button: builtinButtons['民生服务:菜鸟速递'], quick: true}}" />
-        <view wx:else class="service-item" bindtap="onServiceTap" data-type="express">
-          <view class="service-icon-wrapper express-icon">
-            <image class="service-icon" src="/images/express.png" mode="aspectFit"></image>
-          </view>
-          <text class="service-text">菜鸟速递</text>
-        </view>
-        <template wx:if="{{builtinButtons['交通出行:交管12123']}}" is="configuredButton" data="{{button: builtinButtons['交通出行:交管12123'], quick: true}}" />
-        <view wx:else class="service-item" bindtap="onServiceTap" data-type="traffic12123">
-          <view class="service-icon-wrapper traffic12123-icon">
-            <image class="service-icon" src="/images/traffic-12123.png" mode="aspectFit"></image>
-          </view>
-          <text class="service-text">交管12123</text>
+    <view class="home-section {{section.tone}}" wx:for="{{homeSections}}" wx:for-item="section" wx:key="title">
+      <view class="home-heading">{{section.title}}</view>
+      <view wx:if="{{section.title === '今日安定'}}" class="today-news-entry" bindtap="goToNews"><text>动态资讯</text><text>查看安定最新资讯 ›</text></view>
+      <view class="home-grid">
+        <view class="home-entry" wx:for="{{section.items}}" wx:for-item="service" wx:key="id" bindtap="onSearchResultTap" data-item="{{service}}">
+          <button wx:if="{{service.button.launchApp}}" class="launch-app-hit" open-type="launchApp" app-parameter="{{service.button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{service.name}}" />
+          <image class="entry-icon" src="{{service.icon}}" mode="aspectFit" />
+          <view class="entry-copy"><text class="entry-name">{{service.name}}</text><text class="entry-desc" wx:if="{{section.tone !== 'tone-3' && section.tone !== 'navigation-section'}}">{{service.desc || '查看服务与最新资讯'}}</text></view>
         </view>
       </view>
-      
-      <!-- 第二行 -->
-      <view class="service-row">
-        <template wx:if="{{builtinButtons['民生服务:招聘服务']}}" is="configuredButton" data="{{button: builtinButtons['民生服务:招聘服务'], quick: true}}" />
-        <view wx:else class="service-item" bindtap="onServiceTap" data-type="recruitment">
-          <view class="service-icon-wrapper recruitment-icon">
-            <image class="service-icon" src="/images/recruitment.png" mode="aspectFit"></image>
-          </view>
-          <text class="service-text">招聘服务</text>
-        </view>
-        <template wx:if="{{builtinButtons['文化教育:乡镇风采']}}" is="configuredButton" data="{{button: builtinButtons['文化教育:乡镇风采'], quick: true}}" />
-        <view wx:else class="service-item" bindtap="onServiceTap" data-type="town-culture">
-          <view class="service-icon-wrapper town-culture-icon">
-            <image class="service-icon" src="/images/township.png" mode="aspectFit"></image>
-          </view>
-          <text class="service-text">乡镇风采</text>
-        </view>
-        <template wx:if="{{builtinButtons['政务服务:反诈宣传']}}" is="configuredButton" data="{{button: builtinButtons['政务服务:反诈宣传'], quick: true}}" />
-        <view wx:else class="service-item" bindtap="onServiceTap" data-type="anti-fraud">
-          <view class="service-icon-wrapper anti-fraud-icon">
-            <image class="service-icon" src="/images/anti-fraud.png" mode="aspectFit"></image>
-          </view>
-          <text class="service-text">反诈宣传</text>
-        </view>
-        <template wx:if="{{builtinButtons['政务服务:甘快办']}}" is="configuredButton" data="{{button: builtinButtons['政务服务:甘快办'], quick: true}}" />
-        <view wx:else class="service-item" bindtap="onServiceTap" data-type="gansu-app">
-          <view class="service-icon-wrapper gansu-app-icon">
-            <image class="service-icon" src="/images/daily-affairs.png" mode="aspectFit"></image>
-          </view>
-          <text class="service-text">甘快办</text>
-        </view>
-      </view>
-      <view wx:if="{{customButtons['首页快捷服务'].length}}" class="custom-quick-grid">
-        <block wx:for="{{customButtons['首页快捷服务']}}" wx:for-item="button" wx:key="id">
-          <template is="configuredButton" data="{{button: button, quick: true}}" />
-        </block>
-      </view>
+      <view wx:if="{{section.tone === 'tone-3'}}" class="notice-entry" bindtap="onAnnouncementTap">招聘公告 · 凤城人力资源报名入口 ›</view>
     </view>
-
-    <!-- 公告横幅 -->
-    <view class="announcement-banner" bindtap="onAnnouncementTap">
-      <view class="announcement-content">
-        <view class="announcement-title">凤城人力资源有限责任公司</view>
-        <view class="announcement-subtitle">公开招聘工作人员报名入口</view>
-        <view class="announcement-time">报名时间：2025年10月10日9:00至2025年10月18日17:00</view>
-      </view>
-    </view>
-
-    <!-- 便民服务区域 -->
-    <view class="convenience-section">
-      <view class="section-title">便民服务</view>
-      <view class="convenience-grid">
-        <template wx:if="{{builtinButtons['便民服务:儿童帮扶']}}" is="configuredButton" data="{{button: builtinButtons['便民服务:儿童帮扶'], quick: false}}" />
-        <view wx:else class="convenience-item" bindtap="onConvenienceService" data-type="children-vaccine">
-          <view class="convenience-icon-wrapper children-vaccine-icon">
-            <image class="convenience-icon" src="/images/children-vaccine.png" mode="aspectFit"></image>
-          </view>
-          <text class="convenience-text">儿童帮扶</text>
-        </view>
-        <template wx:if="{{builtinButtons['便民服务:养老服务']}}" is="configuredButton" data="{{button: builtinButtons['便民服务:养老服务'], quick: false}}" />
-        <view wx:else class="convenience-item" bindtap="onConvenienceService" data-type="elderly-care">
-          <view class="convenience-icon-wrapper elderly-care-icon">
-            <image class="convenience-icon" src="/images/elderly-care.png" mode="aspectFit"></image>
-          </view>
-          <text class="convenience-text">养老服务</text>
-        </view>
-        <template wx:if="{{builtinButtons['便民服务:家政服务']}}" is="configuredButton" data="{{button: builtinButtons['便民服务:家政服务'], quick: false}}" />
-        <view wx:else class="convenience-item" bindtap="onConvenienceService" data-type="housekeeping">
-          <view class="convenience-icon-wrapper housekeeping-icon">
-            <image class="convenience-icon" src="/images/housekeeping.png" mode="aspectFit"></image>
-          </view>
-          <text class="convenience-text">家政服务</text>
-        </view>
-        <template wx:if="{{builtinButtons['便民服务:法律咨询']}}" is="configuredButton" data="{{button: builtinButtons['便民服务:法律咨询'], quick: false}}" />
-        <view wx:else class="convenience-item" bindtap="onConvenienceService" data-type="legal">
-          <view class="convenience-icon-wrapper legal-icon">
-            <image class="convenience-icon" src="/images/legal.png" mode="aspectFit"></image>
-          </view>
-          <text class="convenience-text">法律咨询</text>
-        </view>
-        <view wx:for="{{homeConvenienceButtons}}" wx:for-item="button" wx:key="id"
-              class="convenience-item" style="position:relative" bindtap="onCustomButtonTap" data-button="{{button}}">
-          <button wx:if="{{button.launchApp}}" class="launch-app-hit" open-type="launchApp"
-                  app-parameter="{{button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{button.name}}" />
-          <view class="convenience-icon-wrapper">
-            <image class="convenience-icon" src="{{button.imageUrl}}" mode="aspectFit" />
-          </view>
-          <text class="convenience-text">{{button.name}}</text>
-        </view>
-      </view>
-    </view>
-
+    <view class="home-footer">便捷服务 · 美好生活</view>
   </scroll-view>
 </view>
