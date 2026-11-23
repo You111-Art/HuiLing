@@ -14,6 +14,9 @@ Page({
 
   onLoad() {
     this.requestId = 0
+  },
+
+  onShow() {
     this.loadPolicies(true)
   },
 

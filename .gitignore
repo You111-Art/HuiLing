@@ -33,6 +33,7 @@ project.private.config.json
 .env
 .env.local
 .env.*.local
+backend/wechat-local.properties
 
 # 系统文件
 .DS_Store

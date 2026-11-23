@@ -1,0 +1,19 @@
+@import "../../../styles/main-tabs.wxss";
+
+.government { min-height: 100vh; box-sizing: border-box; padding: 26rpx; }
+.government-entry {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  padding: 28rpx;
+  border: 1rpx solid var(--rule);
+  border-radius: 20rpx;
+  margin-bottom: 16rpx;
+  background: #fff;
+}
+.government-icon { width: 54rpx; height: 54rpx; flex: none; }
+.government-copy { flex: 1; min-width: 0; }
+.government-title { display: block; font-size: 30rpx; font-weight: 600; }
+.government-desc { display: block; margin-top: 6rpx; font-size: 24rpx; color: var(--muted); }
+.government-arrow { color: var(--muted); font-size: 34rpx; }
+.entry-hover { opacity: .65; }

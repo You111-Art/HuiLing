@@ -228,8 +228,8 @@ public class ChildrenAssistanceServiceImpl implements ChildrenAssistanceService 
     @Override
     public Page<ChildrenAssistanceListResponse> getApplicationsForReview(Pageable pageable) {
         Page<ChildrenAssistanceApplication> applications = 
-                applicationRepository.findApplicationsForReview(
-                        ChildrenAssistanceApplication.ApplicationStatus.PENDING, pageable);
+                applicationRepository.findByStatusInOrderByCreatedAtAsc(
+                        ChildrenAssistanceApplicationRepository.REVIEW_STATUSES, pageable);
         return applications.map(this::convertToListResponse);
     }
 

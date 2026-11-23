@@ -8,16 +8,17 @@
       <view class="header-decoration decoration-2"></view>
     </view>
 
+    <text class="profile-heading">个人中心</text>
     <!-- 用户信息区域 -->
     <view class="user-info">
       <!-- 未登录状态 -->
       <view class="user-login" wx:if="{{!hasUserInfo}}" bindtap="showLoginModal">
         <view class="login-avatar-placeholder">
-          <text class="login-avatar-icon">👤</text>
+          <image class="login-avatar-icon" src="/images/profile.png" mode="aspectFit" />
         </view>
         <view class="login-hint">
           <text class="login-title">点击登录</text>
-          <text class="login-subtitle">一键快捷登录，安全省心</text>
+          <text class="login-subtitle">登录后可查看个人资料与消息</text>
         </view>
         <view class="login-arrow">›</view>
       </view>
@@ -28,7 +29,7 @@
         <view class="user-info-text">
           <text class="username">{{userInfo.nickName || userInfo.nickname || userInfo.realName || '用户'}}</text>
           <text class="real-name" wx:if="{{userInfo.phone}}">{{userInfo.phone}}</text>
-          <text class="user-welcome" wx:else>欢迎回来，祝您生活愉快</text>
+          <text class="user-welcome" wx:else>已登录</text>
         </view>
         <view class="edit-badge">
           <text class="edit-badge-text">编辑资料</text>
@@ -53,13 +54,14 @@
   <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false">
     <view class="scroll-inner">
     <!-- 底部菜单 -->
+    <text class="menu-heading">常用服务</text>
     <view class="menu-panel">
-      <view class="menu-item" bindtap="onBottomMenuTap" data-type="share">
+      <button class="menu-item share-button" open-type="share" hover-class="none">
         <view class="menu-icon blue-bg">
           <image src="/images/share.png"></image>
         </view>
         <text class="menu-text">好友分享</text>
-      </view>
+      </button>
       <view class="menu-item" bindtap="onBottomMenuTap" data-type="help">
         <view class="menu-icon green-bg">
           <image src="/images/help.png"></image>
@@ -83,7 +85,6 @@
         <!-- 底部版权信息 -->
         <view class="footer-info">
           <text class="footer-title">智慧安定</text>
-          <text class="footer-desc">让生活更便捷 · 让服务更贴心</text>
         </view>
 
         <!-- 退出登录按钮（固定在页面底部） -->
@@ -97,67 +98,41 @@
       </view>
     </scroll-view>
 
-  <!-- 快捷登录弹窗 -->
+  <!-- 手机号登录弹窗 -->
   <view class="login-modal" wx:if="{{showLogin}}" bindtap="hideLoginModal">
     <view class="login-content" catchtap="stopPropagation">
-      <!-- 顶部渐变头部 -->
-      <view class="login-header-bg">
-        <view class="login-header">
-          <text class="login-title">快捷登录</text>
-          <text class="close-btn" bindtap="hideLoginModal">×</text>
-        </view>
-        <text class="login-desc">设置头像昵称并授权手机号，仅需两步</text>
+      <view class="login-heading">
+        <text class="login-brand">智慧安定 · 便民服务</text>
+        <button class="login-close" bindtap="hideLoginModal" aria-label="关闭登录弹窗">×</button>
+        <text class="login-title">欢迎登录</text>
+        <text class="login-desc">连接便捷生活，服务就在身边</text>
       </view>
-
       <view class="login-form">
-        <!-- 步骤1：头像昵称 -->
-        <view class="step-label">
-          <text class="step-num">1</text>
-          <text class="step-text">设置头像和昵称</text>
+        <view class="login-section-heading">
+          <text class="login-section-title">个人资料</text>
+          <text class="login-optional">选填，可稍后完善</text>
         </view>
-
         <view class="avatar-nickname-row">
-          <view class="avatar-btn" bindtap="onChooseAvatarTap">
+          <view class="avatar-btn" bindtap="onChooseAvatarTap" aria-label="设置头像">
             <image class="avatar-preview" src="{{avatarUrl}}" mode="aspectFill"></image>
-            <view class="avatar-edit-hint">
-              <text class="avatar-edit-icon">📷</text>
-            </view>
+            <view class="avatar-edit-hint">+</view>
           </view>
           <view class="nickname-input-wrap">
-            <text class="nickname-icon">✏️</text>
-            <input class="nickname-input" type="nickname" placeholder="请输入昵称" placeholder-class="nickname-placeholder"
-                   value="{{nickName}}" bindinput="onNicknameInput" maxlength="20" />
+            <!-- <text class="nickname-label">昵称</text> -->
+            <input class="nickname-input" type="nickname" placeholder="请输入昵称" placeholder-class="nickname-placeholder" value="{{nickName}}" bindinput="onNicknameInput" maxlength="20" disabled="{{logging}}" />
           </view>
         </view>
-
-        <!-- 步骤2：手机号授权 -->
-        <view class="step-label">
-          <text class="step-num">2</text>
-          <text class="step-text">手机号快捷登录</text>
-        </view>
-
-        <button class="phone-btn {{hasPhone ? 'phone-btn-active' : ''}}" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber">
-          <text class="phone-btn-icon">{{hasPhone ? '✅' : '📱'}}</text>
-          <text class="phone-btn-text">{{hasPhone ? '手机号已授权' : '手机号快捷登录'}}</text>
-        </button>
-
-        <!-- 协议勾选（用户自主同意，不默认勾选） -->
+        <text class="login-method-hint">授权微信绑定的手机号，快捷完成登录</text>
         <view class="agreement-check-row" bindtap="toggleAgreement">
           <view class="agreement-checkbox {{agreedToTerms ? 'checked' : ''}}">
             <text wx:if="{{agreedToTerms}}" class="check-mark">✓</text>
           </view>
           <view class="agreement-check-text">
-            <text>我已阅读并同意</text>
-            <text class="agreement-link" catchtap="showAgreement" data-type="user">《用户协议》</text>
-            <text>和</text>
-            <text class="agreement-link" catchtap="showAgreement" data-type="privacy">《隐私政策》</text>
+            <text>我已阅读并同意</text><text class="agreement-link" catchtap="showAgreement" data-type="user">《用户协议》</text><text>与</text><text class="agreement-link" catchtap="showAgreement" data-type="privacy">《隐私政策》</text>
           </view>
         </view>
-
-        <!-- 登录按钮 -->
-        <button class="login-btn {{logging ? 'login-btn-loading' : ''}}" bindtap="wechatLogin" disabled="{{logging || !agreedToTerms}}">
-          <text>{{logging ? '登录中...' : '登录'}}</text>
-        </button>
+        <button class="login-btn" open-type="{{agreedToTerms ? 'getPhoneNumber' : ''}}" bindgetphonenumber="onGetPhoneNumber" disabled="{{logging || !agreedToTerms}}" loading="{{logging}}">{{logging ? '登录中…' : '微信手机号快捷登录'}}</button>
+        <text class="login-footer-note">手机号仅用于登录与账号验证</text>
       </view>
     </view>
   </view>
@@ -173,6 +148,35 @@
         <text class="agreement-paragraph">{{agreementContent}}</text>
       </scroll-view>
       <button class="agreement-confirm-btn" bindtap="hideAgreement">我已阅读并同意</button>
+    </view>
+  </view>
+
+  <!-- 关于我们弹窗 -->
+  <view class="about-modal" wx:if="{{showAbout}}" bindtap="hideAbout">
+    <view class="about-card" catchtap="stopPropagation" role="dialog" aria-label="关于我们">
+      <view class="about-head">
+        <text class="about-eyebrow">ABOUT US</text>
+        <text class="about-title">关于我们</text>
+        <view class="about-rule"></view>
+        <button class="about-close" bindtap="hideAbout" aria-label="关闭关于我们">×</button>
+      </view>
+      <view class="about-body">
+        <view class="about-brand">
+          <view class="about-logo">{{about.logo}}</view>
+          <view class="about-brand-text">
+            <text class="about-brand-name">{{about.name}}</text>
+            <text class="about-brand-slogan">{{about.slogan}}</text>
+          </view>
+        </view>
+        <text class="about-desc">{{about.intro}}</text>
+        <view class="about-dev">
+          <text class="about-dev-label">开发者</text>
+          <text class="about-dev-value">{{about.developer}}</text>
+        </view>
+      </view>
+      <view class="about-actions">
+        <button class="about-confirm" bindtap="hideAbout">知道了</button>
+      </view>
     </view>
   </view>
 </view>

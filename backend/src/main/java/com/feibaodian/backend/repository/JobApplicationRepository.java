@@ -38,6 +38,8 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     /** 管理员：按状态分页查询 */
     Page<JobApplication> findByStatus(JobApplication.ApplicationStatus status, Pageable pageable);
 
+    long countByStatus(JobApplication.ApplicationStatus status);
+
     /** 管理员：按职位 ID + 状态分页查询 */
     Page<JobApplication> findByJobIdAndStatus(Long jobId, JobApplication.ApplicationStatus status, Pageable pageable);
 }

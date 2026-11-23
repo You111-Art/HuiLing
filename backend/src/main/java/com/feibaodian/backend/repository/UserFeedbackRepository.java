@@ -13,6 +13,9 @@ import java.util.List;
 
 @Repository
 public interface UserFeedbackRepository extends JpaRepository<UserFeedback, Long> {
+
+    List<UserFeedback.FeedbackStatus> OPEN_STATUSES = List.of(
+            UserFeedback.FeedbackStatus.PENDING, UserFeedback.FeedbackStatus.PROCESSING);
     
     /**
      * 根据用户ID查找反馈

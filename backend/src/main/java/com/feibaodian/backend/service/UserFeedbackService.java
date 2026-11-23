@@ -100,11 +100,8 @@ public class UserFeedbackService {
      * 获取待处理的反馈
      */
     public Page<UserFeedback> getPendingFeedbacks(Pageable pageable) {
-        List<UserFeedback.FeedbackStatus> pendingStatuses = Arrays.asList(
-                UserFeedback.FeedbackStatus.PENDING, 
-                UserFeedback.FeedbackStatus.PROCESSING
-        );
-        return feedbackRepository.findByStatusInOrderByPriorityDescCreatedAtAsc(pendingStatuses, pageable);
+        return feedbackRepository.findByStatusInOrderByPriorityDescCreatedAtAsc(
+                UserFeedbackRepository.OPEN_STATUSES, pageable);
     }
     
     /**
@@ -192,7 +189,6 @@ public class UserFeedbackService {
         
         return closedFeedback;
     }
-    
     /**
      * 用户评价反馈处理结果
      */
@@ -256,23 +252,23 @@ public class UserFeedbackService {
         log.info("反馈删除成功: feedbackId={}", feedbackId);
     }
     
+    public Map<String, Long> getStatusStatistics() {
+        Map<String, Long> counts = new HashMap<>();
+        for (Object[] row : feedbackRepository.countByStatus()) {
+            UserFeedback.FeedbackStatus status = (UserFeedback.FeedbackStatus) row[0];
+            counts.put(status.name(), (Long) row[1]);
+        }
+        return counts;
+    }
+
     /**
      * 获取反馈统计信息
      */
     public Map<String, Object> getFeedbackStatistics() {
         log.debug("获取反馈统计信息");
-        
+
         Map<String, Object> statistics = new HashMap<>();
-        
-        // 按状态统计
-        List<Object[]> statusCounts = feedbackRepository.countByStatus();
-        Map<String, Long> statusStats = new HashMap<>();
-        for (Object[] row : statusCounts) {
-            UserFeedback.FeedbackStatus status = (UserFeedback.FeedbackStatus) row[0];
-            Long count = (Long) row[1];
-            statusStats.put(status.name(), count);
-        }
-        statistics.put("statusStats", statusStats);
+        statistics.put("statusStats", getStatusStatistics());
         
         // 按类型统计
         List<Object[]> typeCounts = feedbackRepository.countByFeedbackType();

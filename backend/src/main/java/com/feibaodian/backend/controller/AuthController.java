@@ -35,12 +35,14 @@ public class AuthController {
     @PostMapping("/wechat/login")
     public ApiResponse<LoginResponse> wechatLogin(@Valid @RequestBody WechatLoginRequest request) {
         try {
-            log.info("微信小程序登录请求: code={}", request.getCode());
+            log.info("微信小程序登录请求");
             LoginResponse result = userService.wechatLogin(request);
             return ApiResponse.success("登录成功", result);
+        } catch (IllegalStateException e) {
+            return ApiResponse.error(e.getMessage());
         } catch (Exception e) {
             log.error("微信登录失败: {}", e.getMessage(), e);
-            return ApiResponse.error("登录失败: " + e.getMessage());
+            return ApiResponse.error("微信登录暂不可用，请稍后重试");
         }
     }
 
@@ -65,7 +67,7 @@ public class AuthController {
     @PostMapping("/phone/login")
     public ApiResponse<LoginResponse> phoneLogin(@Valid @RequestBody PhoneLoginRequest request) {
         try {
-            log.info("手机号登录请求: phone={}", request.getPhone());
+            log.info("手机号登录请求");
             LoginResponse result = userService.phoneLogin(request);
             return ApiResponse.success("登录成功", result);
         } catch (Exception e) {
@@ -80,7 +82,7 @@ public class AuthController {
     @PostMapping("/sms/send")
     public ApiResponse<Void> sendSmsCode(@Valid @RequestBody SendSmsRequest request) {
         try {
-            log.info("发送短信验证码请求: phone={}", request.getPhone());
+            log.info("发送短信验证码请求");
             smsService.sendSmsCode(request.getPhone());
             return ApiResponse.success("验证码发送成功", null);
         } catch (Exception e) {

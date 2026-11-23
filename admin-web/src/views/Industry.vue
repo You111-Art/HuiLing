@@ -1,7 +1,10 @@
 <template>
   <a-card title="产业发展">
     <template #extra><a-button v-if="kind !== '农机调度'" type="primary" @click="edit()">新增{{kind}}</a-button></template>
-    <a-space wrap><a-radio-group v-model:value="kind" option-type="button" :options="kinds" />
+    <a-space wrap><a-radio-group v-model:value="kind" option-type="button" :options="kinds" @change="state = undefined" />
+      <a-select v-if="kind === '农机调度'" v-model:value="state" placeholder="全部调度状态" allow-clear style="width: 150px">
+        <a-select-option v-for="option in ['待调度', '已派单', '已完成']" :key="option" :value="option">{{ option }}</a-select-option>
+      </a-select>
       <a-input v-model:value="query" allow-clear placeholder="搜索标题、内容或地点" /><a-button @click="load">刷新</a-button></a-space>
     <a-table style="margin-top:16px" row-key="id" :data-source="filtered" :columns="columns" :loading="loading" :scroll="{x:900}">
       <template #bodyCell="{column,record}">
@@ -30,16 +33,25 @@
 </template>
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { request } from '@/api/request'
+import { useTodoStore } from '@/store/todos'
 
 const kinds = ['供应','求购','农技指导','农机调度','企业品牌']
-const kind = ref('供应'), query = ref('')
+const route = useRoute()
+const todos = useTodoStore()
+const kind = ref(route.query.kind === '农机调度' ? '农机调度' : '供应')
+const query = ref('')
+const state = ref<string | undefined>(kind.value === '农机调度' && route.query.state === '待调度' ? '待调度' : undefined)
 const blank = () => ({ id: 0, kind: kind.value, title: '', details: '', location: '', phone: '', state: '', workDate: null as string | null, dispatchNote: '' })
 type Entry = ReturnType<typeof blank>
 const form = ref(blank()), rows = ref<Entry[]>([])
 const machine = computed(() => form.value.kind === '农机调度')
-const filtered = computed(() => rows.value.filter(r => r.kind === kind.value && [r.title,r.details,r.location].some(v => v.includes(query.value.trim()))))
+const filtered = computed(() => rows.value.filter(r =>
+  r.kind === kind.value && (!state.value || r.state === state.value) &&
+  [r.title, r.details, r.location].some(v => v.includes(query.value.trim()))
+))
 const columns = [{title:'标题',dataIndex:'title'}, {title:'地点',dataIndex:'location'}, {title:'联系电话',dataIndex:'phone'}, {title:'状态',key:'status'}, {title:'操作',key:'actions'}]
 const loading = ref(false), open = ref(false), saving = ref(false)
 const endpoint = '/admin/industry'
@@ -65,6 +77,7 @@ async function save() {
   try {
     if (machine.value) {
       await request({url:endpoint + '/' + f.id + '/dispatch',method:'PUT',data:{state:f.state === '待调度' ? '已派单' : '已完成',note:f.dispatchNote}})
+      void todos.refresh(true)
     } else {
       const {kind,title,details,location,phone} = f
       await request({url:f.id ? endpoint + '/' + f.id : endpoint,method:f.id ? 'PUT' : 'POST',data:{kind,title,details,location,phone}})

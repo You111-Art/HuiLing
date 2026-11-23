@@ -86,6 +86,8 @@
 
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { useTodoStore } from '@/store/todos'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { request } from '@/api/request'
@@ -119,7 +121,11 @@ function statusLabel(s?: string) {
 
 const loading = ref(false)
 const list = ref<AdminAccount[]>([])
-const query = reactive({ keyword: undefined as string | undefined, status: undefined as string | undefined })
+const route = useRoute()
+const todos = useTodoStore()
+const query = reactive<{ keyword?: string; status?: string }>({
+  status: route.query.status === 'PENDING' ? 'PENDING' : undefined
+})
 const pagination = reactive({
   current: 1,
   pageSize: 10,
@@ -177,6 +183,7 @@ function onTableChange(p: { current: number; pageSize: number }) {
 async function approve(record: AdminAccount) {
   try {
     await request({ url: `/admin/account/${record.id}/approve`, method: 'PUT' })
+    void todos.refresh(true)
     message.success('已审批通过')
     fetchList()
   } catch (e: unknown) {
@@ -187,6 +194,7 @@ async function approve(record: AdminAccount) {
 async function reject(record: AdminAccount) {
   try {
     await request({ url: `/admin/account/${record.id}/reject`, method: 'PUT' })
+    void todos.refresh(true)
     message.success('已拒绝/禁用')
     fetchList()
   } catch (e: unknown) {

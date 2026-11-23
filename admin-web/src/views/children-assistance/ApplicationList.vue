@@ -131,6 +131,8 @@
 
 <script setup lang="ts">
 import { reactive, ref, onMounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { useTodoStore } from '@/store/todos'
 import { message } from 'ant-design-vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import { childrenAssistanceApi, type ChildrenApplication } from '@/api/childrenAssistance'
@@ -139,7 +141,9 @@ import { formatDateTime } from '@/utils/format'
 
 const loading = ref(false)
 const list = ref<ChildrenApplication[]>([])
-const quickTab = ref<'all' | 'pending' | 'overdue'>('all')
+const route = useRoute()
+const todos = useTodoStore()
+const quickTab = ref<'all' | 'pending' | 'overdue'>(route.query.tab === 'pending' ? 'pending' : 'all')
 
 const query = reactive<{ status?: string; keyword?: string }>({})
 
@@ -221,6 +225,7 @@ async function submitApprove() {
   approveModal.loading = true
   try {
     await childrenAssistanceApi.approve(approveModal.id, approveModal.remark)
+    void todos.refresh(true)
     message.success('已批准')
     approveModal.visible = false
     fetch()
@@ -245,6 +250,7 @@ async function submitReject() {
   rejectModal.loading = true
   try {
     await childrenAssistanceApi.reject(rejectModal.id, rejectModal.reason)
+    void todos.refresh(true)
     message.success('已拒绝')
     rejectModal.visible = false
     fetch()

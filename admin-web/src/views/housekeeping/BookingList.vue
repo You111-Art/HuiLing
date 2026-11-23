@@ -195,6 +195,8 @@
 
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { useTodoStore } from '@/store/todos'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { housekeepingApi, type HousekeepingBooking, type HousekeepingStaff } from '@/api/housekeeping'
@@ -220,7 +222,9 @@ const PaymentStatusMap: Record<string, { label: string; color: string }> = {
 
 const loading = ref(false)
 const list = ref<HousekeepingBooking[]>([])
-const query = reactive({ status: undefined as string | undefined })
+const route = useRoute()
+const todos = useTodoStore()
+const query = reactive<{ status?: string }>({ status: route.query.status === 'PENDING' ? 'PENDING' : undefined })
 const pagination = reactive({
   current: 1,
   pageSize: 10,
@@ -327,6 +331,7 @@ async function submitConfirm() {
     const staffName = selectedStaffId.value
       ? staffOptions.value.find(s => s.id === selectedStaffId.value)?.name
       : undefined
+    void todos.refresh(true)
     message.success(staffName ? `已确认，服务人员：${staffName}` : '已确认')
     confirmVisible.value = false
     fetchList()
@@ -340,6 +345,7 @@ async function submitConfirm() {
 async function cancelBooking(record: HousekeepingBooking) {
   try {
     await housekeepingApi.adminBookingCancel(record.id)
+    void todos.refresh(true)
     message.success('取消成功')
     fetchList()
   } catch (e: unknown) {

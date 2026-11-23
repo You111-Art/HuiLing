@@ -2,6 +2,7 @@ package com.feibaodian.backend.controller;
 
 import com.feibaodian.backend.dto.ApiResponse;
 import com.feibaodian.backend.entity.UserFeedback;
+import com.feibaodian.backend.service.FeedbackImageService;
 import com.feibaodian.backend.service.UserFeedbackService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -10,6 +11,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -22,6 +24,20 @@ import java.util.Map;
 public class FeedbackController {
     
     private final UserFeedbackService feedbackService;
+    private final FeedbackImageService feedbackImageService;
+
+    /** 小程序截图上传，沿用反馈接口的 JWT 登录校验。 */
+    @PostMapping("/images")
+    public ApiResponse<Map<String, String>> uploadImage(@RequestParam("file") MultipartFile file) {
+        try {
+            return ApiResponse.success("截图上传成功", feedbackImageService.upload(file));
+        } catch (IllegalArgumentException e) {
+            return ApiResponse.error(e.getMessage());
+        } catch (Exception e) {
+            log.error("反馈截图上传失败", e);
+            return ApiResponse.error("截图上传失败，请稍后重试");
+        }
+    }
     
     /**
      * 提交用户反馈
@@ -30,6 +46,7 @@ public class FeedbackController {
     public ApiResponse<UserFeedback> submitFeedback(@RequestBody UserFeedback feedback, 
                                                    HttpServletRequest request) {
         try {
+            feedbackImageService.validateImages(feedback.getImages());
             log.info("收到用户反馈提交请求: type={}, content length={}", 
                     feedback.getFeedbackType(), 
                     feedback.getContent() != null ? feedback.getContent().length() : 0);

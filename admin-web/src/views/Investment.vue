@@ -40,6 +40,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useTodoStore } from '@/store/todos'
 import { message } from 'ant-design-vue'
 import { request } from '@/api/request'
 import { splitArticleContent, articleRequest } from '@/utils/investment-content'
@@ -60,6 +61,7 @@ interface Row {
 const categories = ['招商政策', '涉企事项', '营商环境', '人才招商']
 const labels: Record<string, string> = { PENDING: '待处理', PUBLISHED: '已发布', REJECTED: '已驳回', OFFLINE: '已下架', REPLIED: '已回复' }
 const route = useRoute()
+const todos = useTodoStore()
 const mode = ref(route.query.mode === 'consultations' ? '投资者咨询' : '信息发布')
 const keyword = ref('')
 const status = ref(route.query.status === 'PENDING' ? 'PENDING' : '')
@@ -131,6 +133,7 @@ async function save() {
       ? articleRequest(draft.value)
       : { reply: draft.value.reply.trim(), version: draft.value.version }
     await request({ url, method: article && id ? 'PUT' : 'POST', data })
+    void todos.refresh(true)
     open.value = false
     message.success('已保存')
     await load()
@@ -148,6 +151,7 @@ async function submitReview() {
   saving.value = true
   try {
     await request({ url: '/admin/investment/articles/' + draft.value.id + '/review', method: 'POST', data: { status: targetStatus.value, reason: reason.value, version: draft.value.version } })
+    void todos.refresh(true)
     reviewOpen.value = false
     message.success('处理完成')
     await load()

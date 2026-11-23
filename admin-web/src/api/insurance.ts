@@ -31,12 +31,12 @@ export interface InsuranceClaim {
   id: number
   policyId: number
   userId: number
-  claimNumber?: string
+  claimNumber: string
   status: string
-  claimAmount?: number
-  approvedAmount?: number
-  reason?: string
-  reviewComment?: string
+  lossAmountEstimated?: number
+  payoutAmount?: number
+  lossDescription?: string
+  auditNotes?: string
   createdAt?: string
   [key: string]: unknown
 }
@@ -54,15 +54,15 @@ export const insuranceApi = {
   policyDetail(id: number) {
     return request<Record<string, unknown>>({ url: `/insurance/policies/${id}` })
   },
-  claims(params: { userId: number; page?: number; size?: number }) {
-    return request<PageResult<InsuranceClaim>>({ url: '/insurance/claims', params })
+  adminClaims(params: { userId?: number; pending?: boolean; page?: number; size?: number }) {
+    return request<PageResult<InsuranceClaim>>({ url: '/admin/insurance/claims', params })
   },
   updateClaimStatus(
     id: number,
-    payload: { status: string; approvedAmount?: number; reviewComment?: string }
+    payload: { status: string; payoutAmount?: number; auditNotes?: string }
   ) {
-    return request<InsuranceClaim>({
-      url: `/insurance/claims/${id}/status`,
+    return request<void>({
+      url: `/admin/insurance/claims/${id}/status`,
       method: 'PUT',
       data: payload
     })

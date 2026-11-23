@@ -2,9 +2,13 @@
   <div class="page-container">
     <a-row :gutter="[16, 16]">
       <a-col :xs="24" :sm="12" :md="8" :xl="4" v-for="card in cards" :key="card.key">
-        <a-card :loading="loading" hoverable @click="card.to && $router.push(card.to)">
-          <a-statistic :title="card.title" :value="card.value as any" />
-          <div class="card-desc">{{ card.desc }}</div>
+        <a-card
+          :loading="todos.loading && card.count === null"
+          hoverable
+          @click="$router.push({ path: card.path, query: card.query })"
+        >
+          <a-statistic :title="card.label" :value="card.count ?? '—'" />
+          <div class="card-desc">{{ card.count === null ? '暂未获取数据' : card.description }}</div>
         </a-card>
       </a-col>
     </a-row>
@@ -12,23 +16,36 @@
     <a-row :gutter="16" style="margin-top: 16px">
       <a-col :xs="24" :md="14">
         <a-card title="反馈状态分布">
-          <div ref="pieRef" style="height: 320px" />
+          <div v-show="todos.feedbackStatuses !== null" ref="pieRef" style="height: 320px" />
+          <div v-if="todos.feedbackStatuses === null" class="chart-placeholder">
+            <a-spin v-if="todos.loading" />
+            <span v-else>反馈统计暂不可用</span>
+          </div>
         </a-card>
       </a-col>
       <a-col :xs="24" :md="10">
         <a-card title="待处理事项">
+          <template v-if="todos.failed || todos.partial" #extra>
+            <a-button type="link" size="small" :loading="todos.loading" @click="todos.refresh()">刷新</a-button>
+          </template>
           <a-list
             :data-source="todoItems"
-            :loading="loading"
-            :locale="{ emptyText: '暂无待处理' }"
+            :loading="todos.loading && !todoItems.length"
+            :locale="{ emptyText: todos.failed || todos.partial ? '待处理事项统计暂不可用' : '暂无待处理' }"
           >
             <template #renderItem="{ item }">
-              <a-list-item>
-                <a-list-item-meta :title="item.title" :description="item.desc" />
+              <a-list-item :key="item.key">
+                <a-list-item-meta
+                  :title="`${item.count} 条${item.label}`"
+                  :description="item.description"
+                />
                 <template #actions>
-                  <a @click="$router.push(item.to)">处理</a>
+                  <router-link :to="{ path: item.path, query: item.query }">处理</router-link>
                 </template>
               </a-list-item>
+            </template>
+            <template v-if="todos.partial && todoItems.length" #footer>
+              <span class="card-desc">部分事项暂无法统计</span>
             </template>
           </a-list>
         </a-card>
@@ -38,176 +55,86 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, nextTick } from 'vue'
-import * as echarts from 'echarts'
-import { request } from '@/api/request'
-import { feedbackApi } from '@/api/feedback'
-import { childrenAssistanceApi } from '@/api/childrenAssistance'
-import { elderlyApi } from '@/api/elderly'
-import { venueBookingApi } from '@/api/venueBooking'
+import { computed, onMounted, onBeforeUnmount, ref, watchPostEffect } from 'vue'
+import { init, use, type EChartsType } from 'echarts/core'
+import { PieChart } from 'echarts/charts'
+import { LegendComponent, TooltipComponent } from 'echarts/components'
+import { CanvasRenderer } from 'echarts/renderers'
+import { useTodoStore } from '@/store/todos'
+import { FeedbackStatusMap } from '@/utils/enum'
 
-const loading = ref(false)
-const pieRef = ref<HTMLDivElement>()
-let chartInstance: echarts.ECharts | null = null
+const todos = useTodoStore()
+type TodoKey = typeof todos.items[number]['key']
 
-const feedbackStats = ref<Record<string, number>>({})
-const childrenStats = ref<Record<string, number>>({})
-const pendingElderlyTotal = ref(0)
-const pendingVenueTotal = ref(0)
-const pendingInvestmentTotal = ref<number | null>(null)
-let refreshTimer: ReturnType<typeof setInterval> | undefined
-const investmentTo = '/investment?mode=consultations&status=PENDING' 
-
-const cards = computed(() => [
-  {
-    key: 'investment-pending',
-    title: '待回复投资咨询',
-    value: pendingInvestmentTotal.value ?? '—',
-    desc: pendingInvestmentTotal.value === null ? '暂未获取数据，请刷新重试' : '点击查看并回复投资者咨询',
-    to: investmentTo
-  },
-  {
-    key: 'feedback-pending',
-    title: '待处理反馈',
-    value: feedbackStats.value.pendingCount ?? 0,
-    desc: '需要尽快处理',
-    to: '/feedback'
-  },
-  {
-    key: 'children-pending',
-    title: '待审核儿童援助',
-    value: childrenStats.value.pendingCount ?? 0,
-    desc: '超期未审核会被重点标记',
-    to: '/children-assistance'
-  },
-  {
-    key: 'elderly-pending',
-    title: '待确认养老预约',
-    value: pendingElderlyTotal.value,
-    desc: '按创建时间升序处理',
-    to: '/elderly/appointments'
-  },
-  {
-    key: 'venue-pending',
-    title: '待确认场馆预订',
-    value: pendingVenueTotal.value,
-    desc: '及时响应用户',
-    to: '/venue-booking'
-  }
-])
-
-const todoItems = computed(() => {
-  const list: { title: string; desc: string; to: string }[] = []
-  if ((feedbackStats.value.pendingCount ?? 0) > 0) {
-    list.push({
-      title: `${feedbackStats.value.pendingCount} 条待处理反馈`,
-      desc: '前往反馈管理进行处理',
-      to: '/feedback'
-    })
-  }
-  if ((childrenStats.value.pendingCount ?? 0) > 0) {
-    list.push({
-      title: `${childrenStats.value.pendingCount} 条待审核儿童援助`,
-      desc: '及时审核以免超期',
-      to: '/children-assistance'
-    })
-  }
-  if (pendingElderlyTotal.value > 0) {
-    list.push({
-      title: `${pendingElderlyTotal.value} 条待确认养老预约`,
-      desc: '确认后通知家属',
-      to: '/elderly/appointments'
-    })
-  }
-  if (pendingVenueTotal.value > 0) {
-    list.push({
-      title: `${pendingVenueTotal.value} 条待确认场馆预订`,
-      desc: '点击前往处理',
-      to: '/venue-booking'
-    })
-  }
-  if ((pendingInvestmentTotal.value ?? 0) > 0) {
-    list.unshift({ title: `${pendingInvestmentTotal.value} 条待回复投资咨询`, desc: '招商服务有咨询等待回复', to: investmentTo })
-  }
-  return list
-})
-
-async function loadAll() {
-  if (loading.value) return
-  loading.value = true
-  try {
-    const results = await Promise.allSettled([
-      feedbackApi.statistics(),
-      childrenAssistanceApi.statistics(),
-      elderlyApi.pending({ page: 0, size: 1 }),
-      venueBookingApi.all({ page: 0, size: 1, status: 'PENDING' }),
-      request<{ status: string }[]>({ url: '/admin/investment/consultations' })
-    ])
-
-    pendingInvestmentTotal.value = results[4].status === 'fulfilled'
-      ? results[4].value.filter(row => row.status === 'PENDING').length
-      : null
-    if (results[0].status === 'fulfilled') {
-      feedbackStats.value = results[0].value as Record<string, number>
-    }
-    if (results[1].status === 'fulfilled') {
-      childrenStats.value = results[1].value as Record<string, number>
-    }
-    if (results[2].status === 'fulfilled') {
-      const v = results[2].value as { totalElements?: number }
-      pendingElderlyTotal.value = v.totalElements ?? 0
-    }
-    if (results[3].status === 'fulfilled') {
-      const v = results[3].value as { totalElements?: number }
-      pendingVenueTotal.value = v.totalElements ?? 0
-    }
-  } finally {
-    loading.value = false
-    await nextTick()
-    renderPie()
-  }
+const cardDescriptions: Partial<Record<TodoKey, string>> = {
+  investmentConsultations: '点击查看并回复投资者咨询',
+  feedback: '需要尽快处理',
+  children: '超期未审核会被重点标记',
+  elderly: '按创建时间升序处理',
+  venue: '及时响应用户'
 }
 
-function renderPie() {
-  if (!pieRef.value) return
-  chartInstance?.dispose()
-  chartInstance = echarts.init(pieRef.value)
-  const s = feedbackStats.value
-  chartInstance.setOption({
+const todoDescriptions: Partial<Record<TodoKey, string>> = {
+  investmentConsultations: '招商服务有咨询等待回复',
+  feedback: '前往反馈管理进行处理',
+  children: '及时审核以免超期',
+  elderly: '确认后通知家属',
+  venue: '点击前往处理'
+}
+
+const cards = computed(() => todos.items.flatMap(item => {
+  const description = cardDescriptions[item.key]
+  return description ? [{ ...item, description }] : []
+}))
+const todoItems = computed(() => todos.pendingItems.map(item => ({
+  ...item,
+  description: todoDescriptions[item.key]
+})))
+
+const pieRef = ref<HTMLDivElement>()
+let chart: EChartsType | undefined
+let observer: ResizeObserver | undefined
+let refreshTimer: ReturnType<typeof setInterval> | undefined
+
+watchPostEffect(() => {
+  if (!pieRef.value || todos.feedbackStatuses === null) return
+  if (!chart) {
+    const element = pieRef.value
+    use([PieChart, LegendComponent, TooltipComponent, CanvasRenderer])
+    chart = init(element)
+    observer = new ResizeObserver(() => chart?.resize())
+    observer.observe(element)
+  }
+  const statuses = todos.feedbackStatuses
+  const data = Object.entries(FeedbackStatusMap).map(([status, { label }]) => ({
+    name: label,
+    value: statuses[status] ?? 0
+  }))
+  chart.setOption({
     tooltip: { trigger: 'item' },
     legend: { bottom: 0 },
-    series: [
-      {
-        type: 'pie',
-        radius: ['40%', '70%'],
-        data: [
-          { name: '待处理', value: s.pendingCount ?? 0 },
-          { name: '处理中', value: s.processingCount ?? 0 },
-          { name: '已解决', value: s.resolvedCount ?? 0 },
-          { name: '已关闭', value: s.closedCount ?? 0 }
-        ]
-      }
-    ]
+    series: [{ type: 'pie', radius: ['40%', '70%'], stillShowZeroSum: false, data }]
   })
+})
+
+function refreshWhenVisible() {
+  if (!document.hidden) void todos.refresh()
 }
 
 onMounted(() => {
-  loadAll()
-  refreshTimer = setInterval(() => { if (!document.hidden) loadAll() }, 30000)
-  window.addEventListener('focus', loadAll)
-  window.addEventListener('resize', onResize)
+  void todos.refresh()
+  refreshTimer = setInterval(refreshWhenVisible, 30_000)
+  window.addEventListener('focus', refreshWhenVisible)
+  document.addEventListener('visibilitychange', refreshWhenVisible)
 })
 
 onBeforeUnmount(() => {
   clearInterval(refreshTimer)
-  window.removeEventListener('focus', loadAll)
-  chartInstance?.dispose()
-  window.removeEventListener('resize', onResize)
+  window.removeEventListener('focus', refreshWhenVisible)
+  document.removeEventListener('visibilitychange', refreshWhenVisible)
+  observer?.disconnect()
+  chart?.dispose()
 })
-
-function onResize() {
-  chartInstance?.resize()
-}
 </script>
 
 <style scoped lang="less">
@@ -215,5 +142,11 @@ function onResize() {
   margin-top: 8px;
   color: #999;
   font-size: 12px;
+}
+.chart-placeholder {
+  height: 320px;
+  display: grid;
+  place-items: center;
+  color: #999;
 }
 </style>

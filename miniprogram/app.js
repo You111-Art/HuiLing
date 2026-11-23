@@ -61,26 +61,6 @@ App({
     })
   },
 
-  // 执行微信登录
-  async doWechatLogin(userInfo = null) {
-    try {
-      // 获取最新的code
-      const code = await this.getLatestWechatCode()
-
-      // 调用登录API
-      const loginResult = await authService.wechatLogin(code, userInfo)
-
-      // 更新全局用户信息
-      this.globalData.userInfo = loginResult.userInfo
-
-      console.log('微信登录成功:', loginResult)
-      return loginResult
-    } catch (error) {
-      console.error('微信登录失败:', error)
-      throw error
-    }
-  },
-
   // 获取最新的微信code
   getLatestWechatCode() {
     return new Promise((resolve, reject) => {

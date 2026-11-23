@@ -15,6 +15,8 @@ Page({
     content: '',
     contact: '',
     images: [],
+    choosingImages: false,
+    uploadingImages: false,
     submitting: false,
     canSubmit: false
   },
@@ -59,7 +61,7 @@ Page({
 
   // 更新提交按钮状态
   updateCanSubmit() {
-    const canSubmit = this.data.content.trim().length > 0 && !this.data.submitting
+    const canSubmit = this.data.content.trim().length > 0 && !this.data.submitting && !this.data.choosingImages
     this.setData({
       canSubmit: canSubmit
     })
@@ -67,26 +69,41 @@ Page({
 
   // 选择图片
   chooseImage() {
+    if (this.data.submitting || this.data.choosingImages) return
     const remainCount = 3 - this.data.images.length
+    if (remainCount <= 0) return
+    this.setData({ choosingImages: true })
+    this.updateCanSubmit()
     
     wx.chooseImage({
       count: remainCount,
       sizeType: ['compressed'],
       sourceType: ['album', 'camera'],
       success: (res) => {
+        const oversized = (res.tempFiles || []).filter(file => file.size > 5 * 1024 * 1024)
         const tempFilePaths = res.tempFilePaths
+          .filter(path => !oversized.some(file => file.path === path))
+          .slice(0, remainCount)
         const newImages = [...this.data.images, ...tempFilePaths]
         
         this.setData({
           images: newImages
         })
+        if (oversized.length) {
+          wx.showToast({ title: '单张截图不能超过5MB', icon: 'none' })
+        }
       },
       fail: (err) => {
+        if ((err.errMsg || '').includes('cancel')) return
         console.error('选择图片失败:', err)
         wx.showToast({
           title: '选择图片失败',
           icon: 'none'
         })
+      },
+      complete: () => {
+        this.setData({ choosingImages: false })
+        this.updateCanSubmit()
       }
     })
   },
@@ -103,8 +120,9 @@ Page({
 
   // 删除图片
   deleteImage(e) {
+    if (this.data.submitting) return
     const index = e.currentTarget.dataset.index
-    const images = this.data.images
+    const images = [...this.data.images]
     
     images.splice(index, 1)
     
@@ -113,9 +131,29 @@ Page({
     })
   },
 
+  // 本地路径只用于预览；缓存已上传地址，提交失败重试时不重复上传。
+  async uploadFeedbackImages(images) {
+    this.uploadedImageUrls = this.uploadedImageUrls || Object.create(null)
+    const urls = []
+    for (const filePath of images) {
+      if (!this.uploadedImageUrls[filePath]) {
+        const result = await http.uploadFile('/feedback/images', filePath)
+        const relativePath = result && result.relativePath
+        if (typeof relativePath !== 'string' ||
+            !/^\/images\/feedback\/\d{4}-\d{2}\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(relativePath)) {
+          throw new Error('截图上传未返回有效地址，请重试')
+        }
+        // 使用当前 API 域名，兼容开发环境和生产环境的访问地址。
+        this.uploadedImageUrls[filePath] = http.baseURL.replace(/\/+$/, '') + relativePath
+      }
+      urls.push(this.uploadedImageUrls[filePath])
+    }
+    return urls
+  },
+
   // 提交反馈
-  submitFeedback() {
-    if (!this.data.canSubmit) {
+  async submitFeedback() {
+    if (!this.data.canSubmit || this.data.submitting || this.data.choosingImages) {
       return
     }
 
@@ -130,16 +168,32 @@ Page({
     }
 
     this.setData({
-      submitting: true
+      submitting: true,
+      uploadingImages: images.length > 0
     })
     this.updateCanSubmit()
+
+    let uploadedImages
+    try {
+      uploadedImages = await this.uploadFeedbackImages([...images])
+    } catch (error) {
+      this.setData({ submitting: false, uploadingImages: false })
+      this.updateCanSubmit()
+      wx.showModal({
+        title: '截图上传失败',
+        content: (error.message || '请检查网络后重试') + '。反馈尚未提交，请重试或删除该截图后提交。',
+        showCancel: false
+      })
+      return
+    }
+    this.setData({ uploadingImages: false })
 
     // 构建后端API需要的数据格式
     const feedbackData = {
       feedbackType: feedbackTypes[currentType].value.toUpperCase(), // 转换为后端枚举格式
       content: content.trim(),
       contactInfo: contact.trim() || null,
-      images: images.length > 0 ? images : null,
+      images: uploadedImages.length > 0 ? uploadedImages : null,
       source: 'miniprogram',
       version: wx.getSystemInfoSync().version || '1.0.0',
       deviceInfo: this.getDeviceInfo()
@@ -148,7 +202,7 @@ Page({
     console.log('提交反馈数据到后端:', feedbackData)
 
     // 调用后端API提交反馈
-    http.post('/feedback', feedbackData)
+    return http.post('/feedback', feedbackData)
       .then((response) => {
         this.setData({
           submitting: false
@@ -244,7 +298,7 @@ Page({
       // 显示成功提示（本地模式）
       wx.showModal({
         title: '本地保存成功',
-        content: '您的反馈已保存到本地，网络恢复后将自动同步到服务器。',
+        content: '您的反馈仅保存在本机，尚未提交给客服，请网络恢复后重新提交。',
         showCancel: false,
         confirmText: '确定',
         success: () => {

@@ -7,6 +7,7 @@ export interface UserFeedback {
   status: 'PENDING' | 'PROCESSING' | 'RESOLVED' | 'CLOSED'
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
   content: string
+  images?: string[] | null
   adminReply?: string
   finalReply?: string
   source?: string

@@ -63,6 +63,8 @@
 
 <script setup lang="ts">
 import { reactive, ref, onMounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { useTodoStore } from '@/store/todos'
 import { message } from 'ant-design-vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import { venueBookingApi, type VenueBooking } from '@/api/venueBooking'
@@ -71,7 +73,9 @@ import { formatDateTime } from '@/utils/format'
 
 const loading = ref(false)
 const list = ref<VenueBooking[]>([])
-const status = ref<string | undefined>(undefined)
+const route = useRoute()
+const todos = useTodoStore()
+const status = ref<string | undefined>(route.query.status === 'PENDING' ? 'PENDING' : undefined)
 
 const pagination = reactive({
   current: 1,
@@ -116,12 +120,14 @@ function onTableChange(p: { current: number; pageSize: number }) {
 
 async function onConfirm(row: VenueBooking) {
   await venueBookingApi.confirm(row.bookingNumber)
+  void todos.refresh(true)
   message.success('已确认')
   fetch()
 }
 
 async function onCancel(row: VenueBooking) {
   await venueBookingApi.cancel(row.bookingNumber)
+  void todos.refresh(true)
   message.success('已取消')
   fetch()
 }

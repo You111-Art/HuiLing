@@ -23,7 +23,7 @@ public class WebConfig implements WebMvcConfigurer {
     /**
      * 配置静态资源映射
      * 注意：路径是相对于 context-path（/api）之后的部分
-     * 注册 /images/** → 实际访问 http://localhost:8086/api/images/**
+     * 注册 /images/** → 实际访问 http://localhost:8094/api/images/**
      */
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
@@ -31,7 +31,8 @@ public class WebConfig implements WebMvcConfigurer {
 
         // /images/** → {imageBaseDir}/**（支持子目录，如 banners/2026-05/xxx.jpg）
         registry.addResourceHandler("/images/**")
-                .addResourceLocations(Paths.get(absoluteImageDir).toUri().toASCIIString().replaceAll("/+$", "") + "/")
+                .addResourceLocations(Paths.get(absoluteImageDir).toUri().toASCIIString().replaceAll("/+$", "") + "/",
+                        "classpath:/static/images/")
                 .setCachePeriod(3600);
     }
 

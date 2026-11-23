@@ -45,6 +45,16 @@ Component({
     agreementTitle: '',
     agreementContent: '',
 
+    // 关于我们弹窗
+    showAbout: false,
+    about: {
+      name: '凤惠邻',
+      logo: '凤',
+      slogan: '智慧城市 · 便民服务',
+      intro: '智慧城市小程序立足安定区，连接政府、商户与居民，聚合家政养老、儿童帮扶、政务办事、政策资讯、交通出行、招聘就业与乡镇文旅等服务，打造一站式本地生活平台，助力县域数字化治理。',
+      developer: '定西市安定区文化旅游投资有限公司'
+    },
+
     // 协议勾选（默认不勾选，由用户自主同意）
     agreedToTerms: false
   },
@@ -66,6 +76,7 @@ Component({
     },
     hide() {
       clearInterval(this.notificationTimer)
+      if (this.data.showAbout) this.setData({ showAbout: false })
     }
   },
 
@@ -106,6 +117,9 @@ Component({
 
     // 刷新用户信息
     async refreshUserInfo() {
+      if (!authService.isLoggedIn()) {
+        this.setData({ userInfo: {}, hasUserInfo: false }); return
+      }
       try {
         // 检查是否需要强制刷新
         const needRefresh = wx.getStorageSync('needRefreshProfile')
@@ -142,6 +156,9 @@ Component({
 
     // 检查登录状态
     async checkLoginStatus() {
+      if (!authService.isLoggedIn()) {
+        this.setData({ userInfo: {}, hasUserInfo: false }); return
+      }
       try {
         // 如果已经有用户信息，不要覆盖
         if (this.data.hasUserInfo && this.data.userInfo && Object.keys(this.data.userInfo).length > 0) {
@@ -311,25 +328,23 @@ Component({
     },
 
     // 微信手机号快捷授权（button open-type="getPhoneNumber" 回调）
-    onGetPhoneNumber(e) {
+    async onGetPhoneNumber(e) {
+      if (this.data.logging || !this.data.agreedToTerms) return
       const detail = e.detail || {}
       if (detail.code && detail.errMsg === 'getPhoneNumber:ok') {
         this.setData({
           phoneCode: detail.code,
           hasPhone: true
         })
-        wx.showToast({
-          title: '手机号授权成功',
-          icon: 'success'
-        })
-      } else if (detail.errMsg && detail.errMsg.includes('deny')) {
+        await this.loginWithWechatPhone()
+      } else {
         // 用户拒绝授权
         this.setData({
           phoneCode: '',
           hasPhone: false
         })
         wx.showToast({
-          title: '已取消手机号授权',
+          title: '请授权微信手机号后重试',
           icon: 'none'
         })
       }
@@ -343,7 +358,7 @@ Component({
     },
 
     // 快捷登录
-    async wechatLogin() {
+    async loginWithWechatPhone() {
       const { nickName, avatarUrl, phoneCode, logging, agreedToTerms } = this.data
 
       if (logging) return
@@ -354,6 +369,11 @@ Component({
           title: '请先阅读并勾选同意用户协议和隐私政策',
           icon: 'none'
         })
+        return
+      }
+
+      if (!phoneCode) {
+        wx.showToast({ title: '请先授权微信手机号', icon: 'none' })
         return
       }
 
@@ -386,7 +406,7 @@ Component({
         })
 
         // 2. 调用后端微信登录接口（code + 头像昵称 + 手机号code）
-        const loginResult = await authService.wechatLogin(loginCode, userInfo, phoneCode || null)
+        const loginResult = await authService.wechatLogin(loginCode, userInfo, phoneCode)
 
         // 3. 登录成功后，如果头像是本地文件则上传到后端
         if (isLocalAvatar && avatarUrl) {
@@ -424,32 +444,9 @@ Component({
         wx.hideLoading()
         console.error('微信登录失败:', error)
 
-        // 后端不可用时降级为本地模拟登录，保证开发调试可用
-        if (error && error.message && error.message.includes('登录失败')) {
-          wx.showToast({
-            title: error.message,
-            icon: 'none'
-          })
-        } else {
-          wx.showModal({
-            title: '登录失败',
-            content: '无法连接登录服务，是否使用访客身份登录？',
-            confirmText: '访客登录',
-            cancelText: '取消',
-            success: (res) => {
-              if (res.confirm) {
-                const guestUserInfo = {
-                  ...userInfo,
-                  loginType: 'wechat-guest',
-                  loginTime: new Date().toISOString()
-                }
-                this.loginSuccess(guestUserInfo)
-              }
-            }
-          })
-        }
+        wx.showToast({ title: error.message || '登录失败，请稍后重试', icon: 'none' })
       } finally {
-        this.setData({ logging: false })
+        this.setData({ logging: false, phoneCode: '', hasPhone: false })
       }
     },
 
@@ -498,6 +495,11 @@ Component({
       })
     },
 
+    // 隐藏关于我们弹窗
+    hideAbout() {
+      this.setData({ showAbout: false })
+    },
+
     // 功能卡片点击
     onFunctionCardTap(e) {
       const type = e.currentTarget.dataset.type
@@ -542,22 +544,21 @@ Component({
       }
     },
 
+    // Component 构造的页面需在 methods 中声明页面分享回调。
+    onShareAppMessage() {
+      return {
+        title: '智慧安定 · 让生活更便捷，让服务更贴心',
+        path: '/pages/index/index',
+        // 使用公共图片，避免默认截图包含个人中心的昵称、头像或手机号。
+        imageUrl: '/images/share.png'
+      }
+    },
+
     // 底部菜单点击
     onBottomMenuTap(e) {
       const type = e.currentTarget.dataset.type
 
       switch (type) {
-        case 'share':
-          wx.showShareMenu({
-            withShareTicket: true,
-            success: () => {
-              wx.showToast({
-                title: '请点击右上角分享',
-                icon: 'none'
-              })
-            }
-          })
-          break
         case 'help':
           wx.navigateTo({ url: '/pages/profile/help-center/help-center' })
           break
@@ -567,12 +568,7 @@ Component({
           })
           break
         case 'about':
-          wx.showModal({
-            title: '关于我们',
-            content: '智慧安定小程序版本：1.0.0\n\n开发者：四川维恩景坤科技有限公司',
-            showCancel: false,
-            confirmText: '知道了'
-          })
+          this.setData({ showAbout: true })
           break
         default:
           wx.showToast({

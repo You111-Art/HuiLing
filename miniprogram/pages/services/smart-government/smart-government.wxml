@@ -1,0 +1,10 @@
+<view class="page government">
+  <navigator wx:for="{{services}}" wx:key="url" class="government-entry" url="{{item.url}}" hover-class="entry-hover">
+    <image class="government-icon" src="{{item.icon}}" mode="aspectFit" />
+    <view class="government-copy">
+      <text class="government-title">{{item.name}}</text>
+      <text class="government-desc">{{item.description}}</text>
+    </view>
+    <text class="government-arrow" aria-hidden="true">›</text>
+  </navigator>
+</view>

@@ -20,41 +20,40 @@ public class WechatService {
     @Value("${wechat.miniapp.app-secret}")
     private String appSecret;
     
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = new org.springframework.boot.web.client.RestTemplateBuilder()
+        .setConnectTimeout(java.time.Duration.ofSeconds(3))
+        .setReadTimeout(java.time.Duration.ofSeconds(5)).build();
     private final ObjectMapper objectMapper = new ObjectMapper();
     
     /**
      * 通过code获取微信用户的openid和session_key
      */
     public WechatAuthResult getWechatUserInfo(String code) {
-        // 开发环境模拟微信登录
-        if (code.startsWith("test_")) {
-            log.info("开发环境模拟微信登录: code={}", code);
-            String openid = "mock_openid_" + code.substring(5);
-            String sessionKey = "mock_session_key_" + System.currentTimeMillis();
-            return new WechatAuthResult(openid, sessionKey, null);
+        if (appId == null || appId.isBlank() || appSecret == null || appSecret.isBlank()) {
+            throw new IllegalStateException("微信登录配置缺失，请联系管理员配置 AppID 和 AppSecret");
         }
-
         try {
             String url = String.format(
                 "https://api.weixin.qq.com/sns/jscode2session?appid=%s&secret=%s&js_code=%s&grant_type=authorization_code",
                 appId, appSecret, code
             );
 
-            log.info("调用微信API获取用户信息: {}", url.replaceAll("secret=[^&]*", "secret=***"));
+            log.info("调用微信登录接口");
 
             ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
             String responseBody = response.getBody();
 
-            log.info("微信API响应: {}", responseBody);
+
 
             JsonNode jsonNode = objectMapper.readTree(responseBody);
 
-            if (jsonNode.has("errcode")) {
+            if (jsonNode.path("errcode").asInt() != 0) {
                 int errcode = jsonNode.get("errcode").asInt();
-                String errmsg = jsonNode.get("errmsg").asText();
-                log.error("微信API调用失败: errcode={}, errmsg={}", errcode, errmsg);
-                throw new RuntimeException("微信登录失败: " + errmsg);
+                log.error("微信登录接口失败: errcode={}", errcode);
+                if (errcode == 41004 || errcode == 40013 || errcode == 40125) {
+                    throw new IllegalStateException("微信登录配置无效，请联系管理员检查 AppID 和 AppSecret");
+                }
+                throw new IllegalStateException("微信登录失败（错误码 " + errcode + "），请重新授权登录");
             }
 
             String openid = jsonNode.get("openid").asText();
@@ -63,9 +62,12 @@ public class WechatService {
 
             return new WechatAuthResult(openid, sessionKey, unionid);
 
+        } catch (IllegalStateException e) {
+            throw e;
         } catch (Exception e) {
-            log.error("调用微信API异常", e);
-            throw new RuntimeException("微信登录失败: " + e.getMessage());
+            // 异常消息可能包含带有密钥的请求 URL，仅记录异常类型。
+            log.error("微信登录接口请求或解析失败: {}", e.getClass().getSimpleName());
+            throw new IllegalStateException("微信登录失败，请重试");
         }
     }
     
@@ -74,7 +76,7 @@ public class WechatService {
      * 小程序端 open-type="getPhoneNumber" 按钮回调返回的 code
      *
      * @param phoneCode 手机号动态令牌
-     * @return 手机号，获取失败返回 null
+     * @return 手机号；未提供令牌返回 null，授权失败抛出异常
      */
     public String getPhoneNumber(String phoneCode) {
         if (phoneCode == null || phoneCode.trim().isEmpty()) {
@@ -95,7 +97,7 @@ public class WechatService {
             ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
             String responseBody = response.getBody();
 
-            log.info("微信手机号API响应: {}", responseBody);
+
 
             JsonNode jsonNode = objectMapper.readTree(responseBody);
 
@@ -103,19 +105,21 @@ public class WechatService {
                 int errcode = jsonNode.get("errcode").asInt();
                 String errmsg = jsonNode.has("errmsg") ? jsonNode.get("errmsg").asText() : "";
                 log.error("获取微信手机号失败: errcode={}, errmsg={}", errcode, errmsg);
-                return null;
+                throw new IllegalStateException("微信手机号授权失效，请重新授权");
             }
 
             JsonNode phoneInfo = jsonNode.get("phone_info");
-            if (phoneInfo != null && phoneInfo.has("phoneNumber")) {
-                return phoneInfo.get("phoneNumber").asText();
+            if (phoneInfo == null || !appId.equals(phoneInfo.path("watermark").path("appid").asText())
+                    || !"86".equals(phoneInfo.path("countryCode").asText())) {
+                throw new IllegalStateException("手机号授权信息无效或暂不支持该地区");
             }
-            return null;
-
+            String phone = phoneInfo.path("purePhoneNumber").asText();
+            if (!phone.matches("^1[3-9][0-9]{9}$")) {
+                throw new IllegalStateException("手机号授权信息无效");
+            }
+            return phone;
         } catch (Exception e) {
-            log.error("获取微信手机号异常: {}", e.getMessage(), e);
-            // 手机号获取失败不阻断登录流程
-            return null;
+            throw new IllegalStateException("微信手机号授权失败，请重新授权或使用短信登录");
         }
     }
 

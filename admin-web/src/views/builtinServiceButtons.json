@@ -1,5 +1,36 @@
 [
   {
+    "section": "功能模块",
+    "name": "社会治理",
+    "image": "/service-icons/legal.png",
+    "targetName": "民生诉求",
+    "appId": "",
+    "path": ""
+  },
+  {
+    "section": "功能模块",
+    "name": "惠民服务",
+    "image": "/service-icons/housekeeping.png",
+    "targetName": "飞鸟e家",
+    "appId": "",
+    "path": ""
+  },
+  {
+    "section": "功能模块",
+    "name": "数字劳务",
+    "image": "/service-icons/recruitment.png",
+    "targetName": "安定零工宝",
+    "appId": "",
+    "path": ""
+  },
+  {
+    "section": "功能模块",
+    "name": "智慧政务",
+    "image": "/service-icons/daily-affairs.png",
+    "appId": "",
+    "path": "/pages/services/smart-government/smart-government"
+  },
+  {
     "section": "民生服务",
     "name": "产业发展",
     "image": "/service-icons/township.png",
@@ -149,14 +180,14 @@
   {
     "section": "政务服务",
     "name": "智慧政策",
-    "image": "/service-icons/news-active.png",
+    "image": "/service-icons/daily-affairs.png",
     "appId": "",
     "path": "/pages/services/smart-policy/smart-policy"
   },
   {
     "section": "政务服务",
     "name": "招商服务",
-    "image": "/service-icons/news-active.png",
+    "image": "/service-icons/venue-booking.png",
     "appId": "",
     "path": "/pages/services/investment/investment"
   },

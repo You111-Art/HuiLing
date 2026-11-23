@@ -120,6 +120,20 @@
           </a-descriptions-item>
           <a-descriptions-item label="用户 ID">{{ detail.data.userId || '-' }}</a-descriptions-item>
           <a-descriptions-item label="内容">{{ detail.data.content }}</a-descriptions-item>
+          <a-descriptions-item label="相关截图">
+            <a-image-preview-group v-if="detail.data.images?.length">
+              <a-space wrap>
+                <a-image
+                  v-for="(url, index) in detail.data.images"
+                  :key="url"
+                  :src="buildImageUrl(url)"
+                  :alt="`反馈截图 ${index + 1}`"
+                  :width="100"
+                />
+              </a-space>
+            </a-image-preview-group>
+            <span v-else>无</span>
+          </a-descriptions-item>
           <a-descriptions-item label="管理员回复">
             {{ detail.data.adminReply || '-' }}
           </a-descriptions-item>
@@ -167,15 +181,19 @@
 
 <script setup lang="ts">
 import { reactive, ref, onMounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { useTodoStore } from '@/store/todos'
 import { message } from 'ant-design-vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import { feedbackApi, type UserFeedback } from '@/api/feedback'
 import { FeedbackTypeMap, FeedbackStatusMap, FeedbackPriorityMap } from '@/utils/enum'
-import { formatDateTime } from '@/utils/format'
+import { buildImageUrl, formatDateTime } from '@/utils/format'
 
 const loading = ref(false)
 const list = ref<UserFeedback[]>([])
-const quickTab = ref<'all' | 'pending' | 'high' | 'overdue'>('all')
+const route = useRoute()
+const todos = useTodoStore()
+const quickTab = ref<'all' | 'pending' | 'high' | 'overdue'>(route.query.tab === 'pending' ? 'pending' : 'all')
 
 const query = reactive<{
   feedbackType?: string
@@ -274,6 +292,7 @@ async function submitProcess() {
   processModal.loading = true
   try {
     await feedbackApi.process(processModal.id, processModal.reply)
+    void todos.refresh(true)
     message.success('已处理')
     processModal.visible = false
     fetch()
@@ -294,6 +313,7 @@ async function submitResolve() {
   resolveModal.loading = true
   try {
     await feedbackApi.resolve(resolveModal.id, resolveModal.reply)
+    void todos.refresh(true)
     message.success('已解决')
     resolveModal.visible = false
     fetch()
@@ -304,6 +324,7 @@ async function submitResolve() {
 
 async function onClose(row: UserFeedback) {
   await feedbackApi.close(row.id)
+  void todos.refresh(true)
   message.success('已关闭')
   fetch()
 }

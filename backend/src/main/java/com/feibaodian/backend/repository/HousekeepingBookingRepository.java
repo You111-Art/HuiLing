@@ -150,4 +150,6 @@ public interface HousekeepingBookingRepository extends JpaRepository<Housekeepin
 
     /** 管理员按状态分页查询全量预约 */
     Page<HousekeepingBooking> findByStatus(HousekeepingBooking.BookingStatus status, Pageable pageable);
+
+    long countByStatus(HousekeepingBooking.BookingStatus status);
 }

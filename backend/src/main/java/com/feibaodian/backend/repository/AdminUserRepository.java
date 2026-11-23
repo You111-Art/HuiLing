@@ -17,6 +17,8 @@ public interface AdminUserRepository extends JpaRepository<AdminUser, Long> {
 
     boolean existsByPhone(String phone);
 
+    long countByStatus(AdminUser.Status status);
+
     /** 管理员列表（支持关键字搜索） */
     @Query("SELECT a FROM AdminUser a WHERE " +
            "(:keyword IS NULL OR a.phone LIKE %:keyword% OR a.nickname LIKE %:keyword% OR a.realName LIKE %:keyword%) AND " +

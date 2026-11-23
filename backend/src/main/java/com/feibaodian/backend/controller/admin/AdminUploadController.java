@@ -34,7 +34,7 @@ public class AdminUploadController {
     private String imageBaseDir;
 
     /** 后端服务基础 URL，用于拼接返回的完整访问地址 */
-    @Value("${app.base-url:http://localhost:8086/api}")
+    @Value("${app.base-url:http://localhost:8094/api}")
     private String baseUrl;
 
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024L; // 5MB
@@ -116,7 +116,7 @@ public class AdminUploadController {
             UploadResult result = new UploadResult();
             // relativePath 格式：/images/banners/2026-05/xxx.jpg（与旧数据一致，可直接存入数据库）
             result.setRelativePath(relativePath);
-            // url = baseUrl + relativePath，如 http://localhost:8086/api/images/banners/2026-05/xxx.jpg
+            // url = baseUrl + relativePath，使用 app.base-url 中的本地访问地址。
             result.setUrl(baseUrl.replaceAll("/$", "") + relativePath);
             result.setOriginalName(file.getOriginalFilename());
             result.setSize(file.getSize());

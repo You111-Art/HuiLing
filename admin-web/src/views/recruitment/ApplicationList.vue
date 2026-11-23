@@ -149,6 +149,8 @@
 
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { useTodoStore } from '@/store/todos'
 import { ReloadOutlined, DownloadOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { recruitmentApi, type JobApplication } from '@/api/recruitment'
@@ -166,9 +168,11 @@ const ApplicationStatusMap: Record<string, { label: string; color: string }> = {
 const loading = ref(false)
 const list = ref<JobApplication[]>([])
 
-const query = reactive({
+const route = useRoute()
+const todos = useTodoStore()
+const query = reactive<{ jobId?: number; status?: string }>({
   jobId: undefined as number | undefined,
-  status: undefined as string | undefined
+  status: route.query.status === 'PENDING' ? 'PENDING' : undefined
 })
 
 const pagination = reactive({
@@ -265,6 +269,7 @@ async function submitStatus() {
       interviewTime: statusForm.interviewTime || undefined,
       interviewLocation: statusForm.interviewLocation || undefined
     })
+    void todos.refresh(true)
     message.success('状态更新成功')
     statusVisible.value = false
     fetchList()

@@ -74,7 +74,7 @@
       <a-layout-content class="content">
         <router-view v-slot="{ Component }">
           <transition name="fade" mode="out-in">
-            <component :is="Component" :key="route.path" />
+            <component :is="Component" :key="route.fullPath" />
           </transition>
         </router-view>
       </a-layout-content>
@@ -83,17 +83,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch, markRaw, type Component } from 'vue'
+import { computed, ref, watch, markRaw, onBeforeUnmount, type Component } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import * as Icons from '@ant-design/icons-vue'
 import { MenuFoldOutlined, MenuUnfoldOutlined, LogoutOutlined } from '@ant-design/icons-vue'
 import { Modal } from 'ant-design-vue'
 import { useAppStore } from '@/store/app'
 import { useUserStore } from '@/store/user'
+import { useTodoStore } from '@/store/todos'
 import { adminMenuRoutes } from '@/router'
 
 const appStore = useAppStore()
 const userStore = useUserStore()
+const todos = useTodoStore()
 const router = useRouter()
 const route = useRoute()
 
@@ -128,6 +130,7 @@ const groupedMenu = computed<MenuNode[]>(() => {
 
 const selectedKeys = computed<string[]>(() => [route.path])
 const openKeys = ref<string[]>([])
+onBeforeUnmount(todos.reset)
 
 watch(
   () => route.path,

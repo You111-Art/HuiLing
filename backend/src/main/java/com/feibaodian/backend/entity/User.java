@@ -34,7 +34,7 @@ public class User {
     @Column
     private Integer gender; // 0-未知，1-男，2-女
     
-    @Column(length = 20)
+    @Column(length = 20, unique = true)
     private String phone;
     
     @Column(length = 100)

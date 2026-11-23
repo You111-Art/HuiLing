@@ -43,6 +43,8 @@ public interface VenueBookingRepository extends JpaRepository<VenueBooking, Long
      */
     Page<VenueBooking> findByStatusOrderByCreatedAtDesc(VenueBooking.BookingStatus status, Pageable pageable);
 
+    long countByStatus(VenueBooking.BookingStatus status);
+
     /**
      * 根据场馆名称查找预约记录
      */

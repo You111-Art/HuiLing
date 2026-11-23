@@ -9,9 +9,10 @@ class AuthService {
    * 微信小程序登录
    * @param {string} code 微信授权码（wx.login）
    * @param {object} userInfo 用户信息（头像、昵称等）
-   * @param {string} phoneCode 微信手机号动态令牌（open-type="getPhoneNumber" 返回的 code，可选）
+   * @param {string} phoneCode 微信手机号动态令牌（open-type="getPhoneNumber" 返回的 code，必填）
    */
   async wechatLogin(code, userInfo = null, phoneCode = null) {
+    if (!phoneCode) throw new Error('请先授权微信手机号')
     try {
       const response = await http.post(config.endpoints.wechatLogin, {
         code,
@@ -19,6 +20,9 @@ class AuthService {
         phoneCode
       })
 
+      if (!response || !response.token || !response.userInfo) {
+        throw new Error('登录响应无效，请重试')
+      }
       // 保存token和用户信息
       if (response.token) {
         wx.setStorageSync('token', response.token)
@@ -53,6 +57,9 @@ class AuthService {
         captcha
       })
 
+      if (!response || !response.token || !response.userInfo) {
+        throw new Error('登录响应无效，请重试')
+      }
       // 保存token和用户信息
       // 兼容两种返回格式
       const token = response.token || (response.data && response.data.token)
@@ -75,44 +82,6 @@ class AuthService {
       return response
     } catch (error) {
       console.error('图形验证码登录失败:', error)
-      throw error
-    }
-  }
-
-  /**
-   * 手机号登录
-   * @param {string} phone 手机号
-   * @param {string} code 验证码
-   */
-  async phoneLogin(phone, code) {
-    try {
-      const response = await http.post(config.endpoints.phoneLogin, {
-        phone,
-        code
-      })
-
-      // 保存token和用户信息
-      // 兼容两种返回格式
-      const token = response.token || (response.data && response.data.token)
-      const userInfo = response.userInfo || (response.data && response.data.userInfo)
-      
-      if (token) {
-        wx.setStorageSync('token', token)
-      }
-      
-      if (userInfo) {
-        wx.setStorageSync('userInfo', userInfo)
-        
-        // 更新全局数据
-        const app = getApp()
-        if (app) {
-          app.globalData.userInfo = userInfo
-        }
-      }
-
-      return response
-    } catch (error) {
-      console.error('手机号登录失败:', error)
       throw error
     }
   }

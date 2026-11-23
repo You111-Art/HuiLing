@@ -218,6 +218,7 @@
 
 <script setup lang="ts">
 import { reactive, ref, onMounted, computed } from 'vue'
+import { useTodoStore } from '@/store/todos'
 import { message } from 'ant-design-vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import { elderlyApi, type ElderlyAppointment } from '@/api/elderly'
@@ -227,6 +228,7 @@ import { formatDateTime } from '@/utils/format'
 const loading = ref(false)
 const list = ref<ElderlyAppointment[]>([])
 const quickTab = ref<'all' | 'pending' | 'today'>('pending')
+const todos = useTodoStore()
 const dateRange = ref<string[]>([])
 
 const query = reactive<{ status?: string; startDate?: string; endDate?: string }>({
@@ -334,6 +336,7 @@ async function confirmFromDetail() {
   detailModal.confirming = true
   try {
     await elderlyApi.confirm(detailModal.data.id)
+    void todos.refresh(true)
     message.success('预约已确认')
     detailModal.data.status = 'CONFIRMED'
     fetch()
@@ -365,6 +368,7 @@ function openCancelFromDetail() {
 async function confirmAppointment(row: ElderlyAppointment) {
   try {
     await elderlyApi.confirm(row.id)
+    void todos.refresh(true)
     message.success('已确认')
     fetch()
   } catch (e: unknown) {
@@ -389,6 +393,7 @@ async function submitComplete() {
   completeModal.loading = true
   try {
     await elderlyApi.complete(completeModal.id, completeModal.feedback)
+    void todos.refresh(true)
     message.success('已完成')
     completeModal.visible = false
     fetch()
@@ -418,6 +423,7 @@ async function submitCancel() {
   cancelModal.loading = true
   try {
     await elderlyApi.cancel(cancelModal.id, cancelModal.reason)
+    void todos.refresh(true)
     message.success('已取消')
     cancelModal.visible = false
     fetch()

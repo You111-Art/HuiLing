@@ -34,6 +34,8 @@ public interface ElderlyAppointmentRepository extends JpaRepository<ElderlyAppoi
      * 根据状态查找预约记录
      */
     Page<ElderlyAppointment> findByStatus(ElderlyAppointment.AppointmentStatus status, Pageable pageable);
+
+    long countByStatus(ElderlyAppointment.AppointmentStatus status);
     
     /**
      * 根据预约日期查找预约记录

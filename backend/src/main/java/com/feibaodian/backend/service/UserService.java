@@ -35,11 +35,22 @@ public class UserService {
             WechatService.WechatAuthResult authResult = wechatService.getWechatUserInfo(request.getCode());
             String openid = authResult.getOpenid();
 
-            // 2. 通过手机号动态令牌获取用户微信绑定手机号（可选，失败不阻断登录）
+            // 2. 未提供令牌保留普通微信登录；提供令牌后必须验证成功
             String phone = wechatService.getPhoneNumber(request.getPhoneCode());
 
             // 3. 查找或创建用户
             Optional<User> existingUser = userRepository.findByOpenid(openid);
+            Optional<User> phoneUser = phone == null ? Optional.empty() : userRepository.findByPhone(phone);
+            if (phoneUser.isPresent() && (!existingUser.isPresent()
+                    || !phoneUser.get().getId().equals(existingUser.get().getId()))) {
+                // 仅首次微信登录可认领短信创建的账号，不自动合并已有微信账号。
+                if (existingUser.isPresent() || !phoneUser.get().getOpenid().equals("phone_" + phone)) {
+                    throw new IllegalStateException("该手机号已关联其他账号，请使用短信登录或联系客服");
+                }
+                existingUser = phoneUser;
+                existingUser.get().setOpenid(openid);
+                existingUser.get().setUnionid(authResult.getUnionid());
+            }
             boolean isNewUser = !existingUser.isPresent();
 
             User user;
@@ -49,6 +60,8 @@ public class UserService {
                 user = existingUser.get();
                 updateUserInfo(user, request.getUserInfo());
             }
+
+            requireActive(user);
 
             // 4. 保存手机号（微信一键授权获取）
             if (phone != null && !phone.isEmpty()) {
@@ -74,9 +87,11 @@ public class UserService {
 
             return response;
 
+        } catch (IllegalStateException e) {
+            throw e;
         } catch (Exception e) {
             log.error("微信登录失败: {}", e.getMessage(), e);
-            throw new RuntimeException("登录失败: " + e.getMessage());
+            throw new IllegalStateException("微信登录暂不可用，请稍后重试");
         }
     }
     
@@ -165,8 +180,8 @@ public class UserService {
         if (updateData.getAvatar() != null) {
             user.setAvatar(updateData.getAvatar());
         }
-        if (updateData.getPhone() != null) {
-            user.setPhone(updateData.getPhone());
+        if (updateData.getPhone() != null && !java.util.Objects.equals(updateData.getPhone(), user.getPhone())) {
+            throw new IllegalArgumentException("手机号不能通过资料接口修改，请通过手机号验证流程操作");
         }
         if (updateData.getEmail() != null) {
             user.setEmail(updateData.getEmail());
@@ -186,29 +201,7 @@ public class UserService {
      */
     @Transactional
     public LoginResponse captchaLogin(CaptchaLoginRequest request) {
-        log.info("图形验证码登录请求: phone={}", request.getPhone());
-
-        // 图形验证码登录不需要验证码验证，因为前端已经验证过了
-        // 这里可以添加额外的安全检查，比如频率限制等
-
-        // 查找或创建用户
-        User user = userRepository.findByPhone(request.getPhone())
-                .orElseGet(() -> createUserByPhone(request.getPhone()));
-
-        // 更新最后登录时间
-        user.setLastLoginAt(LocalDateTime.now());
-        user.setLoginCount(user.getLoginCount() + 1);
-        user = userRepository.save(user);
-
-        // 生成JWT token
-        String token = jwtUtil.generateToken(user.getId(), user.getOpenid());
-
-        log.info("图形验证码登录成功: userId={}, phone={}, openid={}", user.getId(), user.getPhone(), user.getOpenid());
-
-        return LoginResponse.builder()
-                .token(token)
-                .userInfo(LoginResponse.UserInfo.fromUser(user))
-                .build();
+        throw new IllegalStateException("图形验证码不能验证手机归属，请使用短信验证码或微信手机号授权登录");
     }
 
     /**
@@ -216,7 +209,7 @@ public class UserService {
      */
     @Transactional
     public LoginResponse phoneLogin(PhoneLoginRequest request) {
-        log.info("手机号登录请求: phone={}", request.getPhone());
+        log.info("手机号登录请求");
 
         // 验证短信验证码
         if (!smsService.verifySmsCode(request.getPhone(), request.getCode())) {
@@ -227,6 +220,8 @@ public class UserService {
         User user = userRepository.findByPhone(request.getPhone())
                 .orElseGet(() -> createUserByPhone(request.getPhone()));
 
+        requireActive(user);
+
         // 更新最后登录时间
         user.setLastLoginAt(LocalDateTime.now());
         user.setLoginCount(user.getLoginCount() + 1);
@@ -235,7 +230,7 @@ public class UserService {
         // 生成JWT token
         String token = jwtUtil.generateToken(user.getId(), user.getOpenid());
 
-        log.info("手机号登录成功: userId={}, phone={}, openid={}", user.getId(), user.getPhone(), user.getOpenid());
+        log.info("手机号登录成功: userId={}", user.getId());
 
         return LoginResponse.builder()
                 .token(token)
@@ -246,8 +241,14 @@ public class UserService {
     /**
      * 根据手机号创建新用户
      */
+    private void requireActive(User user) {
+        if (!Integer.valueOf(1).equals(user.getStatus())) {
+            throw new IllegalStateException("账号已停用");
+        }
+    }
+
     private User createUserByPhone(String phone) {
-        log.info("创建新用户: phone={}", phone);
+        log.info("创建手机号用户");
 
         User user = new User();
         user.setPhone(phone);
@@ -259,7 +260,7 @@ public class UserService {
         user.setPoints(0);
         user.setLevel(1);
         user.setLastLoginAt(LocalDateTime.now());
-        user.setLoginCount(1);
+        user.setLoginCount(0);
 
         return userRepository.save(user);
     }

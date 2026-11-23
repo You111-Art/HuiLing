@@ -1,77 +1,36 @@
-<!--news.wxml-->
 <view class="page">
-  <!-- 顶部蓝色区域 -->
-  <view class="header-section">
-    <!-- 导航栏 -->
-    <view class="navbar">
-      <view class="navbar-content">
-        <text class="navbar-title">动态资讯</text>
-      </view>
-    </view>
-
-    <!-- 搜索栏 -->
-    <view class="search-section">
-      <view class="search-box">
-        <image class="search-icon" src="/images/search.png" mode="aspectFit"></image>
-        <input class="search-input" 
-               placeholder="搜索新闻资讯" 
-               placeholder-class="search-placeholder"
-               bindinput="onSearch" />
-      </view>
+  <view class="masthead">
+    <text class="masthead-title">动态资讯</text>
+    <view class="search-box">
+      <image class="search-icon" src="/images/search.png" mode="aspectFit" />
+      <input class="search-input" placeholder="搜索新闻资讯" placeholder-class="search-placeholder"
+             value="{{searchKeyword}}" bindinput="onSearch" confirm-type="search" />
     </view>
   </view>
-
-  <!-- 可滚动内容区域 -->
-  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false" bindscrolltolower="onLoadMore" style="position: absolute; left: 0rpx; top: -50rpx">
-    <!-- 分类导航 -->
-    <view class="category-section">
-      <scroll-view class="category-scroll" scroll-x="true" show-scrollbar="false">
-        <view class="category-list">
-          <view class="category-item {{currentCategory === index ? 'active' : ''}}" 
-                wx:for="{{categories}}" 
-                wx:key="index" 
-                bindtap="onCategoryTap" 
-                data-index="{{index}}">
-            {{item}}
-          </view>
-        </view>
-      </scroll-view>
+  <scroll-view class="category-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
+    <view class="category-list">
+      <view class="category-item {{currentCategory === index ? 'active' : ''}}"
+            wx:for="{{categories}}" wx:key="*this" data-index="{{index}}" bindtap="onCategoryTap">{{item}}</view>
     </view>
-
-    <!-- 新闻列表 -->
-    <view class="news-list">
-      <view class="news-card" 
-            wx:for="{{newsList}}" 
-            wx:key="id" 
-            bindtap="onNewsTap" 
-            data-id="{{item.id}}">
-        <!-- 新闻内容 -->
-        <view class="news-content">
-          <view class="news-header">
-            <!-- 置顶标签 -->
-            <view class="top-badge" wx:if="{{item.isTop}}">置顶</view>
-            <view class="category-badge">{{item.category}}</view>
-          </view>
-          <text class="news-title">{{item.title}}</text>
-          <text class="news-summary">{{item.summary}}</text>
-          <view class="news-footer">
-            <view class="news-meta">
-              <text class="news-source">{{item.source}}</text>
-              <text class="news-time" wx:if="{{item.time}}">发布时间：{{item.time}}</text>
-            </view>
-          </view>
+  </scroll-view>
+  <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false" bindscrolltolower="onLoadMore">
+    <view class="news-list" wx:if="{{newsList.length}}">
+      <view class="news-card" wx:for="{{newsList}}" wx:key="id"
+            bindtap="onNewsTap" data-id="{{item.id}}">
+        <view class="news-labels" wx:if="{{item.isTop || item.category}}">
+          <text wx:if="{{item.isTop}}" class="top-badge">置顶</text>
+          <text wx:if="{{item.category}}" class="category-name">{{item.category}}</text>
+        </view>
+        <text class="news-title">{{item.title}}</text>
+        <text wx:if="{{item.summary}}" class="news-summary">{{item.summary}}</text>
+        <view class="news-meta" wx:if="{{item.source || item.time}}">
+          <text wx:if="{{item.source}}">{{item.source}}</text>
+          <text wx:if="{{item.time}}">{{item.time}}</text>
         </view>
       </view>
     </view>
-
-    <!-- 加载状态 -->
-    <view class="load-more" wx:if="{{loading || hasMore}}">
-      <text class="load-text" wx:if="{{loading}}">加载中...</text>
-      <text class="load-text" wx:elif="{{hasMore}}">上拉加载更多</text>
-      <text class="load-text" wx:else>已加载全部内容</text>
-    </view>
-
-    <!-- 底部间距 -->
-    <view class="bottom-spacing"></view>
+    <view class="load-state" wx:if="{{loading}}">正在加载资讯…</view>
+    <view class="load-state" wx:elif="{{hasMore && newsList.length}}">上拉加载更多</view>
+    <view class="load-state" wx:elif="{{!hasMore && !newsList.length}}">{{searchKeyword ? '没有找到相关资讯' : '该分类暂无资讯'}}</view>
   </scroll-view>
 </view>

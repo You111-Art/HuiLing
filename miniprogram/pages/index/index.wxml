@@ -1,118 +1,128 @@
-<template name="configuredButton">
-<view wx:if="{{!button.deleted}}" class="{{quick ? 'service-item' : 'convenience-item'}}"
-              bindtap="onCustomButtonTap" data-button="{{button}}" style="position:relative">
-          <button wx:if="{{button.launchApp}}" class="launch-app-hit" open-type="launchApp"
-                  app-parameter="{{button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{button.name}}" />
-          <view class="{{quick ? 'service-icon-wrapper' : 'convenience-icon-wrapper'}}">
-            <image class="{{quick ? 'service-icon' : 'convenience-icon'}}" src="{{button.imageUrl}}" mode="aspectFit" />
-          </view>
-          <text class="{{quick ? 'service-text' : 'convenience-text'}}">{{button.name}}</text>
-        </view>
+<template name="entry">
+  <view class="entry {{style}}" bindtap="onEntryTap" data-item="{{item}}" role="button">
+    <image class="entry-icon" src="{{item.icon}}" mode="aspectFit"
+           data-path="{{iconPath}}" data-src="{{item.icon}}" binderror="onImageError" />
+    <view class="entry-copy">
+      <text class="entry-name">{{item.name}}</text>
+      <text wx:if="{{item.desc}}" class="entry-desc">{{item.desc}}</text>
+    </view>
+    <text wx:if="{{style === 'line-entry'}}" class="chevron" aria-hidden="true">›</text>
+    <button wx:if="{{item.button.launchApp}}" class="launch-app-hit" open-type="launchApp"
+            app-parameter="{{item.button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{item.name}}" />
+  </view>
 </template>
-<template name="categoryButton">
-<view wx:if="{{!button.deleted}}" class="{{quick ? 'service-item' : 'convenience-item'}}"
-              bindtap="onCustomButtonTap" data-button="{{button}}" style="position:relative">
-          <button wx:if="{{button.launchApp}}" class="launch-app-hit" open-type="launchApp"
-                  app-parameter="{{button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{button.name}}" />
-          <view class="{{quick ? 'service-icon-wrapper' : 'convenience-icon-wrapper'}}">
-            <image class="{{quick ? 'service-icon' : 'convenience-icon'}}" src="{{button.imageUrl}}" mode="aspectFit" />
-          </view>
-          <text class="{{quick ? 'service-text' : 'convenience-text'}}">{{button.name}}</text>
-        </view>
-</template>
-<!--index.wxml-->
+
 <view class="page">
-  <!-- 顶部背景轮播区域 -->
-  <view class="hero-section">
-    <!-- 轮播图 -->
-    <swiper class="hero-swiper" 
-            indicator-dots="true" 
-            autoplay="true" 
-            interval="4000" 
-            duration="800"
-            circular="true"
-            bindchange="onCarouselChange"
-            touchable="true"
-            skip-hidden-item-layout="true">
-      <swiper-item wx:for="{{carouselImages}}" wx:key="id" class="swiper-item">
-        <image class="carousel-image" 
-               src="{{item.url}}" 
-               mode="aspectFill" 
-               data-list="carouselImages" data-index="{{index}}" binderror="onImageError"
-               bindtap="onCarouselTap"></image>
-        <view class="carousel-overlay"></view>
-      </swiper-item>
-    </swiper>
-    
-    <!-- 状态栏占位 -->
-    <view class="status-bar"></view>
-    
-    <!-- 搜索栏 -->
-    <view class="search-container">
-      <view class="search-bar" style="width: 397rpx; display: flex; box-sizing: border-box; position: relative; left: 110rpx; top: -95rpx">
-        <image class="search-icon" src="/images/research.png" mode="aspectFit"></image>
-          <input class="search-input" 
-               placeholder="输入搜索关键字" 
-               value="{{searchKeyword}}" 
-               bindinput="onSearchInput"
-               bindconfirm="onSearchConfirm"
-               confirm-type="search"
-               placeholder-style="color: #fff; font-size: 28rpx; text-align: center;" />
-      </view>
-      <view class="scan-btn" bindtap="onScanTap">
-        <image class="scan-icon" src="/images/scan.png" mode="aspectFit" style="position: relative; left: -414rpx; top: -95rpx"></image>
-      </view>
-    </view>
-  </view>
-
-  <!-- 搜索结果区域 -->
-  <view class="search-results" wx:if="{{showSearchResults}}">
-    <view class="search-results-header">
-      <text class="search-results-title">搜索结果 ({{searchResults.length}})</text>
-      <view class="search-close-btn" bindtap="onCloseSearch">✕</view>
-    </view>
-    <scroll-view class="search-results-list" scroll-y="true">
-      <view class="search-result-item" 
-            wx:for="{{searchResults}}" 
-            wx:key="id" 
-            bindtap="onSearchResultTap" 
-            data-item="{{item}}">
-        <image class="search-result-icon" src="{{item.icon}}" mode="aspectFit"></image>
-        <view class="search-result-content">
-          <text class="search-result-name">{{item.name}}</text>
-          <text class="search-result-desc">{{item.desc}}</text>
+  <scroll-view class="content-scroll" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}"
+               refresher-enabled="{{!showSearchResults}}" refresher-triggered="{{refresherTriggered}}" bindrefresherrefresh="onPullDownRefresh">
+    <view class="hero-section {{showSearchResults ? 'hero-searching' : ''}}">
+      <swiper wx:if="{{!showSearchResults}}" class="banner-section" autoplay="{{true}}" interval="4000" duration="800"
+              circular="{{carouselImages.length > 1}}" indicator-dots="{{false}}" aria-label="首页轮播图">
+        <swiper-item wx:for="{{carouselImages}}" wx:key="id" bindtap="onCarouselTap" data-index="{{index}}">
+          <image class="banner-image" src="{{item.url}}" mode="aspectFill"
+                 data-list="carouselImages" data-index="{{index}}" data-src="{{item.url}}" binderror="onImageError" />
+          <view class="banner-overlay"></view>
+          <view class="banner-caption">
+            <text class="banner-title">{{item.title}}</text>
+            <text wx:if="{{carouselImages.length > 1}}" class="banner-count">{{index + 1}} / {{carouselImages.length}}</text>
+          </view>
+        </swiper-item>
+      </swiper>
+      <view class="search-section" style="padding-top: {{searchTop}}px; padding-right: {{searchRight}}px;">
+        <view class="scan-button" role="button" aria-label="扫一扫" bindtap="onScanTap" style="height: {{searchHeight}}px;">
+          <image src="/images/scan.png" mode="aspectFit" />
         </view>
-        <text class="search-result-arrow">></text>
-      </view>
-      <view class="search-no-result" wx:if="{{searchResults.length === 0 && searchKeyword}}">
-        <text class="no-result-text">未找到相关服务</text>
-      </view>
-    </scroll-view>
-  </view>
-
-  <!-- 主要内容区域 -->
-  <scroll-view class="content-scroll" scroll-y="true" enhanced="true" show-scrollbar="false" 
-               bindscrolltolower="onScrollToLower" bindrefresherrefresh="onPullDownRefresh" 
-               refresher-enabled="true" refresher-triggered="{{refresherTriggered}}"
-               wx:if="{{!showSearchResults}}">
-    
-    <view class="home-ad" wx:for="{{customButtons['首页广告位']}}" wx:for-item="button" wx:key="id" bindtap="onCustomButtonTap" data-button="{{button}}">
-      <image class="home-ad-image" src="{{button.imageUrl}}" mode="widthFix" />
-      <view class="ad-caption"><text>精选推荐 · {{button.name}}</text><text>查看详情 ›</text></view>
-      <button wx:if="{{button.launchApp}}" class="launch-app-hit" open-type="launchApp" app-parameter="{{button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{button.name}}" />
-    </view>
-    <view class="home-section {{section.tone}}" wx:for="{{homeSections}}" wx:for-item="section" wx:key="title">
-      <view class="home-heading">{{section.title}}</view>
-      <view wx:if="{{section.title === '今日安定'}}" class="today-news-entry" bindtap="goToNews"><text>动态资讯</text><text>查看安定最新资讯 ›</text></view>
-      <view class="home-grid">
-        <view class="home-entry" wx:for="{{section.items}}" wx:for-item="service" wx:key="id" bindtap="onSearchResultTap" data-item="{{service}}">
-          <button wx:if="{{service.button.launchApp}}" class="launch-app-hit" open-type="launchApp" app-parameter="{{service.button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{service.name}}" />
-          <image class="entry-icon" src="{{service.icon}}" mode="aspectFit" />
-          <view class="entry-copy"><text class="entry-name">{{service.name}}</text><text class="entry-desc" wx:if="{{section.tone !== 'tone-3' && section.tone !== 'navigation-section'}}">{{service.desc || '查看服务与最新资讯'}}</text></view>
+        <view class="search-field" style="height: {{searchHeight}}px;">
+          <image class="search-icon" src="/images/research.png" mode="aspectFit" />
+          <input class="search-input" placeholder="搜索便民服务" placeholder-class="search-placeholder"
+                 value="{{searchKeyword}}" bindinput="onSearchInput" bindconfirm="onSearchInput" confirm-type="search" aria-label="搜索服务或功能" />
+          <view wx:if="{{searchKeyword}}" class="clear-search" role="button" aria-label="清空搜索" bindtap="onCloseSearch">×</view>
         </view>
       </view>
-      <view wx:if="{{section.tone === 'tone-3'}}" class="notice-entry" bindtap="onAnnouncementTap">招聘公告 · 凤城人力资源报名入口 ›</view>
     </view>
-    <view class="home-footer">便捷服务 · 美好生活</view>
+
+    <view wx:if="{{showSearchResults}}" class="panel">
+      <view class="search-results-title">搜索结果</view>
+      <block wx:for="{{searchResults}}" wx:key="id">
+        <template is="entry" data="{{item, style: 'line-entry', iconPath: 'searchResults[' + index + '].icon'}}" />
+      </block>
+      <view wx:if="{{!searchResults.length}}" class="section-state">未找到相关服务</view>
+    </view>
+
+    <block wx:else>
+      <block wx:for="{{contentSections}}" wx:for-item="sectionKey" wx:key="*this">
+        <view wx:if="{{sectionKey === 'modules'}}" class="panel modules-section">
+          <view class="panel-title">便民导航</view>
+          <view class="core-grid">
+            <block wx:for="{{groups.core}}" wx:key="id">
+              <template is="entry" data="{{item, style: 'core-entry', iconPath: 'groups.core[' + index + '].icon'}}" />
+            </block>
+          </view>
+          <view wx:if="{{buttonLoadFailed}}" class="retry-button" bindtap="refreshButtons" role="button">服务配置加载失败，点击重试</view>
+        </view>
+
+        <view wx:elif="{{sectionKey === 'ads'}}" class="ads-section">
+          <view wx:for="{{ads}}" wx:key="id" class="ad-entry" bindtap="onCustomButtonTap" data-button="{{item}}" role="button" aria-label="打开{{item.name}}小程序">
+            <image class="ad-image" src="{{item.imageUrl}}" mode="aspectFill" aria-label="{{item.name}}"
+                   data-path="ads[{{index}}].imageUrl" data-src="{{item.imageUrl}}" binderror="onImageError" />
+            <view class="ad-caption"><text>精选推荐 · {{item.name}}</text><text>查看详情 ›</text></view>
+          </view>
+          <view wx:if="{{!ads.length}}" class="panel">
+            <view class="panel-title">广告位</view>
+            <view class="section-state">暂无广告</view>
+          </view>
+        </view>
+
+        <view wx:elif="{{sectionKey === 'quick'}}" class="panel quick-section">
+          <view class="panel-title">快捷服务</view>
+          <view class="quick-grid">
+            <block wx:for="{{groups.quick}}" wx:key="id">
+              <template is="entry" data="{{item, style: 'quick-entry', iconPath: 'groups.quick[' + index + '].icon'}}" />
+            </block>
+          </view>
+          <block wx:if="{{!otherSectionHidden && groups.extra.length}}">
+            <view class="subheading">其他服务</view>
+            <view class="quick-grid">
+              <block wx:for="{{groups.extra}}" wx:key="id">
+                <template is="entry" data="{{item, style: 'quick-entry', iconPath: 'groups.extra[' + index + '].icon'}}" />
+              </block>
+            </view>
+          </block>
+          <view wx:if="{{!groups.quick.length}}" class="section-state">暂无快捷服务</view>
+        </view>
+
+        <view wx:elif="{{sectionKey === 'life'}}" class="panel life-section">
+          <view class="panel-title">生活信息</view>
+          <view class="life-grid">
+            <block wx:for="{{groups.life}}" wx:key="id">
+              <template is="entry" data="{{item, style: 'life-entry', iconPath: 'groups.life[' + index + '].icon'}}" />
+            </block>
+          </view>
+          <view wx:if="{{!groups.life.length}}" class="section-state">暂无生活信息</view>
+        </view>
+
+        <view wx:elif="{{sectionKey === 'policy'}}" class="panel policy-section">
+          <view class="panel-title">政策速递</view>
+          <view wx:for="{{policyItems}}" wx:key="id" class="article" bindtap="onArticleTap" data-id="{{item.id}}" role="button">
+            <text class="article-title">{{item.title}}</text>
+            <text class="chevron" aria-hidden="true">›</text>
+          </view>
+          <block wx:for="{{groups.policy}}" wx:key="id">
+            <template is="entry" data="{{item, style: 'line-entry', iconPath: 'groups.policy[' + index + '].icon'}}" />
+          </block>
+        </view>
+
+        <view wx:elif="{{sectionKey === 'news'}}" class="panel news-section">
+          <view class="panel-title">今日安定</view>
+          <view wx:for="{{localNewsItems}}" wx:key="id" class="article" bindtap="onArticleTap" data-id="{{item.id}}" role="button">
+            <text class="article-title">{{item.title}}</text>
+            <text class="chevron" aria-hidden="true">›</text>
+          </view>
+          <block wx:for="{{groups.news}}" wx:key="id">
+            <template is="entry" data="{{item, style: 'line-entry', iconPath: 'groups.news[' + index + '].icon'}}" />
+          </block>
+        </view>
+      </block>
+    </block>
   </scroll-view>
 </view>

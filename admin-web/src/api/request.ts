@@ -9,6 +9,10 @@ export interface ApiResponse<T = unknown> {
   error?: string
 }
 
+interface RequestConfig extends AxiosRequestConfig {
+  silent?: boolean
+}
+
 const baseURL = import.meta.env.VITE_API_BASE || '/api'
 
 const instance = axios.create({
@@ -61,7 +65,7 @@ instance.interceptors.response.use(
         return body.data as never
       }
       const errMsg = body.error || body.message || '请求失败'
-      message.error(errMsg)
+      if (!(response.config as RequestConfig).silent) message.error(errMsg)
       return Promise.reject(new Error(errMsg))
     }
     return body as never
@@ -83,12 +87,12 @@ instance.interceptors.response.use(
       error.response?.data?.message ||
       error.message ||
       '网络异常'
-    message.error(msg)
+    if (!(error.config as RequestConfig | undefined)?.silent) message.error(msg)
     return Promise.reject(error)
   }
 )
 
-export function request<T = unknown>(config: AxiosRequestConfig): Promise<T> {
+export function request<T = unknown>(config: RequestConfig): Promise<T> {
   // The response interceptor above unwraps the API payload. 
   return instance.request<unknown, unknown>(config) as Promise<T>
 }

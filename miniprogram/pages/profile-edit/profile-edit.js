@@ -35,67 +35,6 @@ Page({
   },
   
   
-  // 使用当前位置
-  useCurrentLocation() {
-    this.hideAddressPicker()
-    wx.showLoading({
-      title: '获取位置中...'
-    })
-    
-    wx.getLocation({
-      type: 'gcj02',
-      success: (res) => {
-        // 使用逆地理编码获取详细地址
-        wx.request({
-          url: `https://apis.map.qq.com/ws/geocoder/v1/?location=${res.latitude},${res.longitude}&key=JMRBZ-JKFCJ-MWMFV-KPNZN-OOHBK-OUBGJ`,
-          success: (result) => {
-            wx.hideLoading()
-            if (result.data && result.data.status === 0) {
-              const addressData = result.data.result
-              const address = addressData.address
-              this.setData({
-                'userInfo.address': address
-              })
-            } else {
-              wx.showToast({
-                title: '获取地址失败',
-                icon: 'none'
-              })
-            }
-          },
-          fail: () => {
-            wx.hideLoading()
-            wx.showToast({
-              title: '获取地址失败',
-              icon: 'none'
-            })
-          }
-        })
-      },
-      fail: (err) => {
-        wx.hideLoading()
-        console.error('获取位置失败:', err)
-        if (err.errMsg.includes('auth deny')) {
-          wx.showModal({
-            title: '提示',
-            content: '需要授权位置信息才能获取当前位置',
-            confirmText: '去设置',
-            success: (res) => {
-              if (res.confirm) {
-                wx.openSetting()
-              }
-            }
-          })
-        } else {
-          wx.showToast({
-            title: '获取位置失败',
-            icon: 'none'
-          })
-        }
-      }
-    })
-  },
-
   onLoad(options) {
     this.initData()
   },

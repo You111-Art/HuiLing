@@ -18,6 +18,12 @@ import java.util.Optional;
 @Repository
 public interface ChildrenAssistanceApplicationRepository extends JpaRepository<ChildrenAssistanceApplication, Long> {
 
+    List<ChildrenAssistanceApplication.ApplicationStatus> REVIEW_STATUSES = List.of(
+            ChildrenAssistanceApplication.ApplicationStatus.PENDING,
+            ChildrenAssistanceApplication.ApplicationStatus.REVIEWING);
+
+    long countByStatusIn(List<ChildrenAssistanceApplication.ApplicationStatus> statuses);
+
     /**
      * 根据用户ID查找申请记录
      */
@@ -60,11 +66,8 @@ public interface ChildrenAssistanceApplicationRepository extends JpaRepository<C
     /**
      * 查找需要审核的申请
      */
-    @Query("SELECT a FROM ChildrenAssistanceApplication a WHERE a.status = :status " +
-           "ORDER BY a.createdAt ASC")
-    Page<ChildrenAssistanceApplication> findApplicationsForReview(
-            @Param("status") ChildrenAssistanceApplication.ApplicationStatus status, 
-            Pageable pageable);
+    Page<ChildrenAssistanceApplication> findByStatusInOrderByCreatedAtAsc(
+            List<ChildrenAssistanceApplication.ApplicationStatus> statuses, Pageable pageable);
 
     /**
      * 根据创建时间范围查找申请记录

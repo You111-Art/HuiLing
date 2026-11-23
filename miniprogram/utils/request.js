@@ -41,7 +41,7 @@ class HttpRequest {
     options.timeout = this.timeout
 
     if (this.debug) {
-      console.log('请求参数:', options)
+      console.log('请求:', options.method, options.url)
     }
 
     return options
@@ -50,7 +50,7 @@ class HttpRequest {
   // 响应拦截器
   interceptResponse(response, resolve, reject) {
     if (this.debug) {
-      console.log('响应数据:', response)
+      console.log('响应状态:', response.statusCode)
     }
 
     const { statusCode, data } = response
@@ -222,20 +222,19 @@ class HttpRequest {
         header,
         success: (response) => {
           try {
-            // 处理404等HTTP错误
-            if (response.statusCode === 404) {
-              reject({ 
-                code: 404, 
-                message: '上传接口不存在',
-                statusCode: 404
-              })
-              return
-            }
-            
             if (response.statusCode >= 400) {
+              let errorData = {}
+              try {
+                errorData = JSON.parse(response.data) || {}
+              } catch (_) {
+                // 代理服务器可能返回 HTML，此时使用 HTTP 状态对应的提示。
+              }
+              const endpointMissing = response.statusCode === 404 || response.statusCode === 405
               reject({ 
                 code: response.statusCode, 
-                message: `上传失败 (${response.statusCode})`,
+                message: endpointMissing
+                  ? '上传接口尚未就绪，请更新并重启后端服务'
+                  : errorData.error || errorData.message || `上传失败 (${response.statusCode})`,
                 statusCode: response.statusCode
               })
               return
