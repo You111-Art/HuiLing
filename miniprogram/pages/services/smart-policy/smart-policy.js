@@ -2,7 +2,11 @@ const http = require('../../../utils/request.js')
 
 Page({
   data: {
-    categories: ['惠民政策', '惠企政策'],
+    categories: [
+      { name: '惠民政策', description: '民生保障' },
+      { name: '惠企政策', description: '企业支持' },
+      { name: '政策公告', description: '通知通告' }
+    ],
     activeCategory: '政策速递',
     keyword: '',
     policies: [],
@@ -55,6 +59,7 @@ Page({
       if (requestId !== this.requestId) return
       const policies = result.content.map(item => ({
         ...item,
+        category: item.category === '政策速递' ? '政策公告' : item.category,
         date: String(item.publishTime || item.createdAt || '').slice(0, 10)
       }))
       this.setData({

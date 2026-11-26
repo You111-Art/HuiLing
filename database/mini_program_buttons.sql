@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS mini_program_buttons (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     section VARCHAR(16) NOT NULL,
     name VARCHAR(32) NOT NULL,
+    description VARCHAR(80) DEFAULT NULL,
     image VARCHAR(255) NOT NULL,
     builtin_key VARCHAR(96) DEFAULT NULL UNIQUE,
     target_type VARCHAR(16) DEFAULT NULL,

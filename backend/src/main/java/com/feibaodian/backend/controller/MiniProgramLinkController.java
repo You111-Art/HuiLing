@@ -24,7 +24,7 @@ public class MiniProgramLinkController {
     private static final String OTHER_SECTION = "其他功能";
     private static final String AD_SECTION = "首页广告位";
     private static final String FEATURED_AD_KEY = "首页广告位:垠上鲜";
-    // 便民导航（modules）与快捷服务（quick）分开成块，广告位（ads）排在快捷服务之前。
+    // 快捷服务（modules）与便民导航（quick）分开成块，广告位（ads）排在便民导航之前。
     // 小程序与管理端都按此顺序渲染，修改时三端同步。
     private static final List<String> HOME_SECTION_ORDER = List.of(
         "search", "carousel", "modules", "ads", "quick", "life", "policy", "news");
@@ -101,9 +101,17 @@ public class MiniProgramLinkController {
     }
 
     private List<Map<String, Object>> listButtons() {
-        return jdbc.queryForList(
-            "SELECT id, 0 AS deleted, builtin_key AS builtinKey, section, name, image, app_id AS appId, COALESCE(target_type, IF(app_id = '', 'internal', 'mini')) AS targetType, path FROM mini_program_buttons b WHERE NOT EXISTS (SELECT 1 FROM deleted_builtin_buttons d WHERE d.builtin_key=b.builtin_key) " +
-            "UNION ALL SELECT NULL,1,builtin_key,NULL,NULL,NULL,NULL,NULL,NULL FROM deleted_builtin_buttons ORDER BY id");
+        List<Map<String, Object>> rows = jdbc.queryForList(
+            "SELECT id, 0 AS deleted, builtin_key AS builtinKey, section, name, image, app_id AS appId, " +
+            "COALESCE(target_type, CASE WHEN app_id = '' THEN 'internal' ELSE 'mini' END) AS targetType, path, description " +
+            "FROM mini_program_buttons b WHERE NOT EXISTS (SELECT 1 FROM deleted_builtin_buttons d WHERE d.builtin_key=b.builtin_key) " +
+            "UNION ALL SELECT NULL,1,builtin_key,NULL,NULL,NULL,NULL,NULL,NULL,NULL FROM deleted_builtin_buttons ORDER BY id");
+        for (Map<String, Object> row : rows) {
+            if (row.get("section") != null && isTownCultureEntry(row.get("builtinKey"), row.get("section"), row.get("name"))) {
+                row.put("section", "生活信息");
+            }
+        }
+        return rows;
     }
 
     @PostMapping("/admin/mini-program-buttons")
@@ -113,16 +121,16 @@ public class MiniProgramLinkController {
         requireEditor(authorization, id);
         normalizeHomeDestination(button);
         if (button.builtinKey != null) {
-            jdbc.update("INSERT INTO mini_program_buttons(builtin_key,section,name,image,app_id,target_type,path) VALUES (?,?,?,?,?,?,?) "
-                    + "ON DUPLICATE KEY UPDATE section=VALUES(section),name=VALUES(name),image=VALUES(image),app_id=VALUES(app_id),target_type=VALUES(target_type),path=VALUES(path)",
-                button.builtinKey, button.section, button.name.trim(), button.image, button.appId, button.targetType, button.path);
-            if (isFixedEntry(button.builtinKey)) {
+            jdbc.update("INSERT INTO mini_program_buttons(builtin_key,section,name,image,app_id,target_type,path,description) VALUES (?,?,?,?,?,?,?,?) "
+                    + "ON DUPLICATE KEY UPDATE section=VALUES(section),name=VALUES(name),image=VALUES(image),app_id=VALUES(app_id),target_type=VALUES(target_type),path=VALUES(path),description=COALESCE(VALUES(description),description)",
+                button.builtinKey, button.section, button.name.trim(), button.image, button.appId, button.targetType, button.path, button.description);
+            if (FEATURED_AD_KEY.equals(button.builtinKey)) {
                 jdbc.update("DELETE FROM deleted_builtin_buttons WHERE builtin_key = ?", button.builtinKey);
             }
             return ApiResponse.success("已保存");
         }
-        jdbc.update("INSERT INTO mini_program_buttons(section,name,image,app_id,target_type,path) VALUES (?,?,?,?,?,?)",
-            button.section, button.name.trim(), button.image, button.appId, button.targetType, button.path);
+        jdbc.update("INSERT INTO mini_program_buttons(section,name,image,app_id,target_type,path,description) VALUES (?,?,?,?,?,?,?)",
+            button.section, button.name.trim(), button.image, button.appId, button.targetType, button.path, button.description);
         return ApiResponse.success("已添加");
     }
 
@@ -131,8 +139,8 @@ public class MiniProgramLinkController {
             @RequestHeader("Authorization") String authorization, @RequestAttribute("userId") Long id) {
         requireEditor(authorization, id);
         normalizeHomeDestination(button);
-        int count = jdbc.update("UPDATE mini_program_buttons SET section=?,name=?,image=?,app_id=?,target_type=?,path=? WHERE id=? AND builtin_key IS NULL",
-            button.section, button.name.trim(), button.image, button.appId, button.targetType, button.path, buttonId);
+        int count = jdbc.update("UPDATE mini_program_buttons SET section=?,name=?,image=?,app_id=?,target_type=?,path=?,description=COALESCE(?,description) WHERE id=? AND builtin_key IS NULL",
+            button.section, button.name.trim(), button.image, button.appId, button.targetType, button.path, button.description, buttonId);
         return count == 1 ? ApiResponse.success("已保存") : ApiResponse.error("按钮不存在");
     }
 
@@ -141,7 +149,7 @@ public class MiniProgramLinkController {
             @RequestAttribute("userId") Long id) {
         requireEditor(authorization, id);
         if (key.isEmpty() || key.length() > 96) return ApiResponse.error("无效的按钮标识");
-        if (isFixedEntry(key)) return ApiResponse.error("首页固定入口仅支持修改配置");
+        if (FEATURED_AD_KEY.equals(key)) return ApiResponse.error("首页固定广告仅支持修改配置");
         jdbc.update("INSERT INTO deleted_builtin_buttons(builtin_key) VALUES (?) ON DUPLICATE KEY UPDATE builtin_key=VALUES(builtin_key)", key);
         return ApiResponse.success("已删除");
     }
@@ -154,11 +162,13 @@ public class MiniProgramLinkController {
         return count == 1 ? ApiResponse.success("已删除") : ApiResponse.error("自定义按钮不存在");
     }
 
-    private static boolean isFixedEntry(String key) {
-        return REQUIRED_MINI_KEYS.contains(key) || CORE_PAGE_PATHS.containsKey(key);
+    private static boolean isTownCultureEntry(Object key, Object section, Object name) {
+        return "文化教育:乡镇风采".equals(key) || (key == null && "乡镇风采".equals(name)
+                && !AD_SECTION.equals(section) && !"功能模块".equals(section));
     }
 
     private void normalizeHomeDestination(Button button) {
+        if (isTownCultureEntry(button.builtinKey, button.section, button.name.trim())) button.section = "生活信息";
         button.path = button.path.trim();
         if (button.targetType == null) button.targetType = button.appId.isEmpty() ? "internal" : "mini";
         if ("internal".equals(button.targetType)
@@ -185,6 +195,8 @@ public class MiniProgramLinkController {
         private String section;
         @javax.validation.constraints.NotBlank @Size(max = 32)
         private String name;
+        @Size(max = 80)
+        private String description;
         @NotNull @Size(max = 255) @Pattern(regexp = "[a-zA-Z0-9_/-]+[.][a-zA-Z0-9]+")
         private String image;
         @NotNull @Pattern(regexp = "(?:wx[a-fA-F0-9]{16})?")

@@ -27,7 +27,7 @@
           allow-clear
           @change="fetch"
         >
-          <a-select-option v-for="c in (policyMode ? policyCategories.filter(c => c !== '政策速递') : categories)" :key="c" :value="c">{{ c }}</a-select-option>
+          <a-select-option v-for="c in (policyMode ? policyCategories : categories)" :key="c" :value="c">{{ c }}</a-select-option>
         </a-select>
         <a-button @click="resetQuery">重置</a-button>
       </div>
@@ -208,7 +208,7 @@ import dayjs from 'dayjs'
 import ImageUploader from '@/components/ImageUploader.vue'
 
 const props = defineProps<{ policyMode?: boolean }>()
-const policyCategories = ['惠民政策', '惠企政策', '政策速递', '政策公告']
+const policyCategories = ['惠民政策', '惠企政策', '政策公告']
 const itemName = computed(() => props.policyMode ? '政策' : '新闻')
 const loading = ref(false)
 const list = ref<News[]>([])
@@ -275,7 +275,9 @@ async function fetch() {
       page: pagination.current - 1,
       size: pagination.pageSize
     })
-    list.value = res.content
+    list.value = props.policyMode
+      ? res.content.map(item => item.category === '政策速递' ? { ...item, category: '政策公告' } : item)
+      : res.content
     pagination.total = res.totalElements
   } catch (e: unknown) {
     message.error((e as Error).message || '加载失败')

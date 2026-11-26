@@ -249,7 +249,7 @@ const fraudTypes = ref<string[]>([])
 const query = reactive({
   keyword: '',
   fraudType: undefined as string | undefined,
-  riskLevel: undefined as string | undefined
+  riskLevel: undefined as string | undefined 
 })
 
 const pagination = reactive({

@@ -44,7 +44,7 @@
   "libVersion": "trial",
   "packOptions": {
     "ignore": [],
-    "include": []
+    "include": [{ "type": "folder", "value": "images/home" }]
   },
   "appid": "wx1237eb3a2dd23276"
 }

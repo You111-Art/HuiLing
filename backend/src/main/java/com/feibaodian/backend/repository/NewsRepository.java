@@ -20,6 +20,7 @@ public interface NewsRepository extends JpaRepository<News, Long> {
            "(:publicOnly = false OR (" + VISIBLE + ")) AND " +
            "(:status IS NULL OR n.status = :status) AND " +
            "(n.category = :category OR " +
+           "(:category = '政策公告' AND n.category = '政策速递') OR " +
            "(:category = '政策速递' AND n.category IN ('政策公告', '惠民政策', '惠企政策')) OR " +
            "(:category <> '政策公告' AND n.category NOT IN ('政策速递', '惠民政策', '惠企政策') AND n.title IN :titles)) AND " +
            "(:keyword = '' OR n.title LIKE %:keyword% OR n.summary LIKE %:keyword% OR n.content LIKE %:keyword%)")

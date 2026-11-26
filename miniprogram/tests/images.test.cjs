@@ -103,6 +103,25 @@ test('HTTP 404 或缺少文件路径不能当成下载成功', async () => {
   }
 })
 
+test('首页图片下载失败使用对应的随包原图，备用图异常可终止重试', async () => {
+  for (const [eventFor, fallback, read] of [
+    [carouselEvent, '/images/home/city.jpg', page => page.data.carouselImages[0].url],
+    [adEvent, '/images/home/yinshangxian-banner.jpg', page => page.data.customButtons['首页广告位'][0].imageUrl]
+  ]) {
+    const { onImageError, page, downloads } = harness()
+    const event = eventFor()
+    event.currentTarget.dataset.fallback = fallback
+    const task = onImageError.call(page, event)
+    downloads[0].fail({ errMsg: 'timeout' })
+    await task
+    assert.equal(read(page), fallback)
+    assert.ok(fs.existsSync(path.join(__dirname, '..', fallback)))
+    await onImageError.call(page, event)
+    assert.equal(read(page), placeholder)
+    assert.equal(downloads.length, 1)
+  }
+})
+
 test('刷新后的新图片不会被旧下载或旧失败事件覆盖', async () => {
   const { onImageError, page, downloads } = harness()
   const old = page.data.carouselImages[0].url

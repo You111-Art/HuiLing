@@ -1,7 +1,10 @@
+import { coreSection } from './home-sections'
+
 interface ButtonDraft {
   id?: number
   builtinKey?: string
   section: string
+  description?: string
   name: string
   image: string
   targetType: 'internal' | 'mini' | 'web' | 'app'
@@ -17,8 +20,9 @@ export function buttonSaveRequest(draft: ButtonDraft) {
     method: editingCustom ? 'PUT' as const : 'POST' as const,
     data: {
       ...(draft.builtinKey ? { builtinKey: draft.builtinKey } : {}),
-      section: draft.section,
+      section: draft.section === coreSection ? '功能模块' : draft.section,
       name: draft.name.trim(),
+      ...(draft.description != null ? { description: draft.description.trim() } : {}),
       image: draft.image,
       targetType: draft.targetType,
       appId: draft.appId.trim(),

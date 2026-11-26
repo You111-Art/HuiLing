@@ -171,7 +171,6 @@ public class RecruitmentService {
     public RecruitmentJob pauseJob(Long id) {
         RecruitmentJob job = jobRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("职位不存在"));
-        
         job.setStatus(RecruitmentJob.JobStatus.PAUSED);
         return jobRepository.save(job);
     }
@@ -183,7 +182,6 @@ public class RecruitmentService {
     public RecruitmentJob resumeJob(Long id) {
         RecruitmentJob job = jobRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("职位不存在"));
-        
         job.setStatus(RecruitmentJob.JobStatus.ACTIVE);
         return jobRepository.save(job);
     }

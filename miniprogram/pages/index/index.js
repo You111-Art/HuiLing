@@ -28,7 +28,7 @@ const services = [
   { name: '政策速递', key: '政务服务:智慧政策', icon: 'news-active', group: 'policy', desc: '惠民政策与惠企政策', path: 'services/smart-policy/smart-policy' },
   { name: '政府通讯录', key: '政务服务:政府通讯录', icon: 'daily-affairs', group: 'policy', path: 'services/directory/directory' },
   { name: '动态资讯', id: 'local-news', icon: 'news-active', group: 'news', path: 'news/news' },
-  { name: '乡镇风采', key: '文化教育:乡镇风采', icon: 'township', group: 'news', path: 'services/town-culture/town-culture' }
+  { name: '乡镇风采', key: '文化教育:乡镇风采', icon: 'township', group: 'life', path: 'services/town-culture/town-culture' }
 ]
 
 const aliases = { 实时公交: '公交查询', 客运停车: '客运中心', 智慧政策: '政策速递' }
@@ -44,19 +44,18 @@ function isMiniProgram(button) {
     (appIdPattern.test(button.appId) || miniProgramLinks.isShortLink(button.path))
 }
 
-function getBuiltinEntry(service, override) {
+function getBuiltinEntry(service, saved) {
   const fixed = service.group === 'core' || service.required
-  if (override?.deleted && !fixed) return null
+  if (saved?.deleted) return null
   const targetType = service.targetType || (service.appId ? 'mini' : 'internal')
   const fallback = { name: service.name, targetType, appId: service.appId || '', path: targetType === 'internal' && service.path ? 'pages/' + service.path : service.path || '' }
-  const saved = override && !override.deleted ? override : null
   const useSavedTarget = saved && (!fixed || (targetType === 'mini' && isMiniProgram(saved)))
   const legacyName = service.key?.split(':')[1]
   return {
     id: service.key || service.id,
     name: fixed || aliases[legacyName] ? service.name : saved?.name || service.name,
     sourceName: legacyName || '',
-    desc: service.desc || '',
+    desc: saved?.description ?? service.desc ?? '',
     icon: saved ? saved.imageUrl : '/images/' + service.icon + '.png',
     button: useSavedTarget ? saved : fallback,
     useLinkPath: !useSavedTarget && Boolean(service.appId)
@@ -64,9 +63,9 @@ function getBuiltinEntry(service, override) {
 }
 
 function customGroup(section, name) {
-  // 分类名称和旧记录同时兼容。固定模块由各自的内置标识管理。
-  if (['生活信息', '首页便民服务', '便民服务'].includes(section) || ['家政服务', '养老服务', '儿童帮扶'].includes(name)) return 'life'
-  if (section === '今日安定' || name === '乡镇风采') return 'news'
+  if (section === '功能模块') return 'core'
+  if (['生活信息', '首页便民服务', '便民服务'].includes(section) || ['家政服务', '养老服务', '儿童帮扶', '乡镇风采'].includes(name)) return 'life'
+  if (section === '今日安定') return 'news'
   if (section === '政策速递' || section === '智慧政策' || ['政策速递', '政府通讯录'].includes(name)) return 'policy'
   if (['快捷服务', '首页快捷服务', '便民导航'].includes(section) || services.some(service => service.group === 'quick' && service.name === name)) return 'quick'
   return 'extra'
@@ -92,8 +91,8 @@ function buildHome(builtinButtons = {}, customButtons = {}) {
         ads.push(button)
         return
       }
-      const name = aliases[button.name] || button.name
-      const entry = { id: 'custom-' + button.id, name, icon: button.imageUrl, button }
+      const name = section === '功能模块' ? button.name : aliases[button.name] || button.name
+      const entry = { id: 'custom-' + button.id, name, desc: button.description || '', icon: button.imageUrl, button }
       const group = section === '首页广告位' ? 'extra' : customGroup(section, name)
       const index = group === 'quick' ? groups.quick.findIndex(item => item.name === name) : -1
       if (index < 0) groups[group].push(entry)
@@ -101,17 +100,30 @@ function buildHome(builtinButtons = {}, customButtons = {}) {
       else groups.extra.push(entry)
     })
   })
-  return { groups, ads }
+  return { groups, ads: ads.map(ad => ({ ...ad, fallbackSrc: bundledHomeImage(ad.imageUrl) })) }
+}
+
+// 只为已随包提供原图副本的资源兜底，管理员新上传的内容仍使用自己的地址。
+const bundledImages = new Map()
+function bundledHomeImage(url) {
+  return bundledImages.get((url || '').split(/[?#]/)[0]) || ''
 }
 
 const fallbackBanners = [
-  ['crop', '智慧城市服务平台', '/pages/index/index'],
-  ['gym', '便民服务大厅', '/pages/index/index'],
-  ['lake', '美丽乡村风光', '/pages/services/town-culture/town-culture'],
-  ['night', '数字化政务服务', '/pages/index/index'],
+  ['city', '智慧城市服务平台', '/pages/index/index', '2026-05/1fabc623430f4f4390549952bc67e326.jpg'],
+  ['lake', '便民服务大厅', '/pages/index/index'],
+  ['crop', '美丽乡村风光', '/pages/services/town-culture/town-culture'],
+  ['gym', '数字化政务服务', '/pages/index/index'],
   ['square', '绿色生态发展', '/pages/services/town-culture/town-culture'],
   ['temple', '传统文化传承', '/pages/services/town-culture/town-culture']
-].map(([id, title, linkUrl]) => ({ id, title, linkUrl, url: imageUrl('/images/banners/' + id + '.jpg') }))
+].map(([id, title, linkUrl, filename = id + '.jpg']) => {
+  const url = '/images/home/' + id + '.jpg'
+  bundledImages.set(imageUrl('/images/banners/' + filename), url)
+  return { id, title, linkUrl, url }
+})
+for (const path of ['home/yinshangxian-banner.webp', 'buttons/2026-11/yinshangxian-banner.webp']) {
+  bundledImages.set(imageUrl(path), '/images/home/yinshangxian-banner.jpg')
+}
 
 Component({
   data: {
@@ -179,7 +191,10 @@ Component({
       const articles = data => Array.isArray(data?.content) ? data.content.map(({ id, title }) => ({ id, title })) : null
       await Promise.all([
         load('/home/banners', {}, 'carouselImages', data => Array.isArray(data)
-          ? (data.length ? data.map(({ id, title, image, linkUrl, link_url }) => ({ id, title, url: imageUrl(image), linkUrl: linkUrl || link_url })) : fallbackBanners)
+          ? (data.length ? data.map(({ id, title, image, linkUrl, link_url }) => {
+            const url = imageUrl(image)
+            return { id, title, url, fallbackSrc: bundledHomeImage(url), linkUrl: linkUrl || link_url }
+          }) : fallbackBanners)
           : null),
         load('/news/policies', { size: 2 }, 'policyItems', articles),
         load('/news/published', { size: 2 }, 'localNewsItems', articles)
@@ -202,7 +217,7 @@ Component({
       const { button, useLinkPath } = item
       this.onCloseSearch()
       if (button.targetType === 'mini' && !button.appId && !miniProgramLinks.isShortLink(button.path)) {
-        return wx.showToast({ title: item.desc + '暂未开放', icon: 'none' })
+        return wx.showToast({ title: (item.desc || item.name) + '暂未开放', icon: 'none' })
       }
       if (!button.appId && !button.path) {
         return wx.showToast({ title: '该服务暂未开通', icon: 'none' })

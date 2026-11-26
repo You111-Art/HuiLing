@@ -32,7 +32,7 @@ Page({
         const detail = {
           id: raw.id,
           title: raw.title || '',
-          category: raw.category || '',
+          category: raw.category === '政策速递' ? '政策公告' : raw.category || '',
           summary: raw.summary || '',
           content: raw.content || '',
           source: raw.source || '',

@@ -19,7 +19,7 @@
       <swiper wx:if="{{!showSearchResults}}" class="banner-section" autoplay="{{true}}" interval="4000" duration="800"
               circular="{{carouselImages.length > 1}}" indicator-dots="{{false}}" aria-label="首页轮播图">
         <swiper-item wx:for="{{carouselImages}}" wx:key="id" bindtap="onCarouselTap" data-index="{{index}}">
-          <image class="banner-image" src="{{item.url}}" mode="aspectFill"
+          <image class="banner-image" src="{{item.url}}" mode="aspectFill" webp="{{true}}" data-fallback="{{item.fallbackSrc}}"
                  data-list="carouselImages" data-index="{{index}}" data-src="{{item.url}}" binderror="onImageError" />
           <view class="banner-overlay"></view>
           <view class="banner-caption">
@@ -52,18 +52,19 @@
     <block wx:else>
       <block wx:for="{{contentSections}}" wx:for-item="sectionKey" wx:key="*this">
         <view wx:if="{{sectionKey === 'modules'}}" class="panel modules-section">
-          <view class="panel-title">便民导航</view>
+          <view class="panel-title">快捷服务</view>
           <view class="core-grid">
             <block wx:for="{{groups.core}}" wx:key="id">
               <template is="entry" data="{{item, style: 'core-entry', iconPath: 'groups.core[' + index + '].icon'}}" />
             </block>
           </view>
+          <view wx:if="{{!groups.core.length && !buttonLoadFailed}}" class="section-state">暂无快捷服务</view>
           <view wx:if="{{buttonLoadFailed}}" class="retry-button" bindtap="refreshButtons" role="button">服务配置加载失败，点击重试</view>
         </view>
 
         <view wx:elif="{{sectionKey === 'ads'}}" class="ads-section">
           <view wx:for="{{ads}}" wx:key="id" class="ad-entry" bindtap="onCustomButtonTap" data-button="{{item}}" role="button" aria-label="打开{{item.name}}小程序">
-            <image class="ad-image" src="{{item.imageUrl}}" mode="aspectFill" aria-label="{{item.name}}"
+            <image class="ad-image" src="{{item.imageUrl}}" mode="aspectFill" webp="{{true}}" aria-label="{{item.name}}" data-fallback="{{item.fallbackSrc}}"
                    data-path="ads[{{index}}].imageUrl" data-src="{{item.imageUrl}}" binderror="onImageError" />
             <view class="ad-caption"><text>精选推荐 · {{item.name}}</text><text>查看详情 ›</text></view>
           </view>
@@ -74,7 +75,7 @@
         </view>
 
         <view wx:elif="{{sectionKey === 'quick'}}" class="panel quick-section">
-          <view class="panel-title">快捷服务</view>
+          <view class="panel-title">便民导航</view>
           <view class="quick-grid">
             <block wx:for="{{groups.quick}}" wx:key="id">
               <template is="entry" data="{{item, style: 'quick-entry', iconPath: 'groups.quick[' + index + '].icon'}}" />
@@ -88,14 +89,14 @@
               </block>
             </view>
           </block>
-          <view wx:if="{{!groups.quick.length}}" class="section-state">暂无快捷服务</view>
+          <view wx:if="{{!groups.quick.length}}" class="section-state">暂无便民导航</view>
         </view>
 
         <view wx:elif="{{sectionKey === 'life'}}" class="panel life-section">
           <view class="panel-title">生活信息</view>
           <view class="life-grid">
             <block wx:for="{{groups.life}}" wx:key="id">
-              <template is="entry" data="{{item, style: 'life-entry', iconPath: 'groups.life[' + index + '].icon'}}" />
+              <template is="entry" data="{{item, style: (item.id === '文化教育:乡镇风采' || item.name === '乡镇风采') ? 'line-entry' : 'life-entry', iconPath: 'groups.life[' + index + '].icon'}}" />
             </block>
           </view>
           <view wx:if="{{!groups.life.length}}" class="section-state">暂无生活信息</view>

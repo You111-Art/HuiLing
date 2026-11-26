@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -108,9 +109,47 @@ class MiniProgramLinkControllerTest {
             {"builtinKey":"民生服务:产业发展","section":"功能模块","name":"产业发展","image":"/service-icons/township.png",
              "targetType":"internal","appId":"","path":"pages/index/index"}
             """)).andExpect(status().isBadRequest());
-        mvc.perform(delete(EDIT_BUTTONS + "/builtin").param("key", "民生服务:菜鸟速递")
+        mvc.perform(delete(EDIT_BUTTONS + "/builtin").param("key", "首页广告位:垠上鲜")
                 .header("Authorization", "Bearer editor").requestAttr("userId", 1L))
             .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void persistsCoreModuleChangesAndBuiltinDeletions() throws Exception {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:core_modules;MODE=MySQL;DATABASE_TO_LOWER=TRUE")) {
+            JdbcTemplate jdbc = new JdbcTemplate(new SingleConnectionDataSource(connection, true));
+            for (String table : List.of("mini_program_buttons", "deleted_builtin_buttons")) {
+                jdbc.execute(Files.readString(Path.of("../database/" + table + ".sql")));
+            }
+            JwtUtil jwt = mock(JwtUtil.class);
+            when(jwt.isAdminToken("editor")).thenReturn(true);
+            AdminUserRepository admins = mock(AdminUserRepository.class);
+            when(admins.findById(1L)).thenReturn(Optional.of(admin(AdminUser.Role.SUPER_ADMIN)));
+            MockMvc mvc = MockMvcBuilders.standaloneSetup(new MiniProgramLinkController(jdbc, jwt, admins)).build();
+            String body = """
+                {"section":"功能模块","name":"社区报名","description":"社区活动预约","image":"/service-icons/legal.png",
+                 "targetType":"internal","appId":"","path":"pages/index/index"}
+                """;
+            mvc.perform(saveButton(body)).andExpect(jsonPath("$.success").value(true));
+            Long buttonId = jdbc.queryForObject("SELECT id FROM mini_program_buttons", Long.class);
+            mvc.perform(put(EDIT_BUTTONS + "/" + buttonId).header("Authorization", "Bearer editor").requestAttr("userId", 1L)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body.replace("社区报名", "活动报名").replace("社区活动预约", "查看活动并报名")))
+                .andExpect(jsonPath("$.success").value(true));
+            mvc.perform(get(BUTTONS)).andExpect(jsonPath("$.data[0].section").value("功能模块"))
+                .andExpect(jsonPath("$.data[0].description").value("查看活动并报名"))
+                .andExpect(jsonPath("$.data[0].name").value("活动报名"));
+            mvc.perform(delete(EDIT_BUTTONS + "/" + buttonId).header("Authorization", "Bearer editor").requestAttr("userId", 1L))
+                .andExpect(jsonPath("$.success").value(true));
+            for (String key : List.of("功能模块:社会治理", "功能模块:惠民服务", "功能模块:数字劳务", "功能模块:智慧政务",
+                    "民生服务:产业发展", "政务服务:招商服务", "政务服务:甘快办", "民生服务:菜鸟速递")) {
+                mvc.perform(delete(EDIT_BUTTONS + "/builtin").param("key", key)
+                    .header("Authorization", "Bearer editor").requestAttr("userId", 1L))
+                    .andExpect(jsonPath("$.success").value(true));
+            }
+            mvc.perform(get(BUTTONS)).andExpect(jsonPath("$.data.length()").value(8))
+                .andExpect(jsonPath("$.data[?(@.deleted == 1)]", hasSize(8)));
+        }
     }
 
     private MockHttpServletRequestBuilder saveButton(String body) {

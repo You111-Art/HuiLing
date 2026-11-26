@@ -5,7 +5,8 @@
     "image": "/service-icons/legal.png",
     "targetName": "民生诉求",
     "appId": "",
-    "path": ""
+    "path": "",
+    "description": "民生诉求"
   },
   {
     "section": "功能模块",
@@ -13,7 +14,8 @@
     "image": "/service-icons/housekeeping.png",
     "targetName": "飞鸟e家",
     "appId": "",
-    "path": ""
+    "path": "",
+    "description": "飞鸟e家"
   },
   {
     "section": "功能模块",
@@ -21,21 +23,24 @@
     "image": "/service-icons/recruitment.png",
     "targetName": "安定零工宝",
     "appId": "",
-    "path": ""
+    "path": "",
+    "description": "安定零工宝"
   },
   {
     "section": "功能模块",
     "name": "智慧政务",
     "image": "/service-icons/daily-affairs.png",
     "appId": "",
-    "path": "/pages/services/smart-government/smart-government"
+    "path": "/pages/services/smart-government/smart-government",
+    "description": "政策与部门通讯录"
   },
   {
     "section": "民生服务",
     "name": "产业发展",
     "image": "/service-icons/township.png",
     "appId": "",
-    "path": "/pages/services/industry/industry"
+    "path": "/pages/services/industry/industry",
+    "description": "供需、农技与品牌"
   },
   {
     "section": "便民服务",
@@ -182,14 +187,16 @@
     "name": "智慧政策",
     "image": "/service-icons/daily-affairs.png",
     "appId": "",
-    "path": "/pages/services/smart-policy/smart-policy"
+    "path": "/pages/services/smart-policy/smart-policy",
+    "description": "惠民政策与惠企政策"
   },
   {
     "section": "政务服务",
     "name": "招商服务",
     "image": "/service-icons/venue-booking.png",
     "appId": "",
-    "path": "/pages/services/investment/investment"
+    "path": "/pages/services/investment/investment",
+    "description": "招商政策与咨询"
   },
   {
     "section": "交通出行",

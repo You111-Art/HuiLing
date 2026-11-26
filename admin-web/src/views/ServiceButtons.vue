@@ -6,14 +6,14 @@
         <router-link to="/home-banners">管理轮播图</router-link>
       </template>
     </a-alert>
-    <a-card v-for="group in groups" :key="group.name" :title="group.name" size="small" class="button-group">
-      <template v-if="group.name !== '六大核心模块'" #extra>
+    <a-card v-for="group in groups" :key="group.name" :title="groupTitle(group.name)" size="small" class="button-group">
+      <template #extra>
         <a-space>
           <a-button v-if="group.name === '其他功能'" size="small" :disabled="loading || otherSectionHidden === null"
             :loading="savingVisibility" @click="toggleOtherSection">
             {{ otherSectionHidden ? '恢复首页展示' : '隐藏首页其他服务' }}
           </a-button>
-          <a-button type="primary" size="small" @click="open(group.name)">{{ group.name === adSection ? '新增广告' : '新增按钮' }}</a-button>
+          <a-button type="primary" size="small" @click="open(group.name)">{{ group.name === coreSection ? '新增模块' : group.name === adSection ? '新增广告' : '新增按钮' }}</a-button>
         </a-space>
       </template>
       <a-table :columns="columns" :data-source="group.buttons" :loading="loading" :pagination="false" :row-key="rowKey">
@@ -29,7 +29,7 @@
           <a-space v-if="column.key === 'actions'">
             <span v-if="record.unavailable">暂未开通</span>
             <a-button size="small" @click="open(group.name, record)">修改</a-button>
-            <a-popconfirm v-if="!record.fixed" :title="record.builtinKey ? '删除此内置按钮？共用此按钮的入口也会移除。' : '删除这个自定义按钮？'" @confirm="remove(record)">
+            <a-popconfirm v-if="record.builtinKey !== featuredAdKey" :title="record.builtinKey ? '删除此内置按钮？共用此按钮的入口也会移除。' : '删除这个自定义按钮？'" @confirm="remove(record)">
               <a-button size="small" danger>删除</a-button>
             </a-popconfirm>
           </a-space>
@@ -41,10 +41,13 @@
       <a-form layout="vertical">
         <a-form-item label="显示位置" required>
           <a-select v-if="draft.id && !draft.builtinKey" v-model:value="draft.section" :options="sectionOptions" @change="changeSection" />
-          <span v-else>{{ draft.section === '功能模块' && draft.fixed ? '六大核心模块' : draft.section }}</span>
+          <span v-else>{{ groupTitle(draft.section) }}</span>
         </a-form-item>
         <a-form-item :label="draft.section === adSection ? '广告名称' : '按钮名称'" required>
           <a-input v-model:value="draft.name" :maxlength="32" :disabled="draft.fixed" />
+        </a-form-item>
+        <a-form-item v-if="draft.section !== adSection" label="功能简介">
+          <a-input v-model:value="draft.description" :maxlength="80" placeholder="选填，显示在首页按钮名称下方" />
         </a-form-item>
         <a-form-item :label="draft.section === adSection ? '广告图片' : '按钮图片'" required>
           <ImageUploader v-model="draft.image" category="buttons" :hint="draft.section === adSection ? '建议上传宽幅图片（例如 750 × 200），首页按原比例展示' : '上传按钮图片'" />
@@ -84,7 +87,7 @@ import { message } from 'ant-design-vue'
 import { request } from '@/api/request'
 import ImageUploader from '@/components/ImageUploader.vue'
 import { buildImageUrl } from '@/utils/format'
-import { homeSectionTitles, managementGroups, resolveSectionOrder, type HomeSection } from '@/utils/home-sections'
+import { coreSection, homeSectionTitles, managementGroups, resolveSectionOrder, type HomeSection } from '@/utils/home-sections'
 import { buttonSaveRequest } from '@/utils/service-button'
 import { userStorage } from '@/utils/storage'
 import builtinServices from './builtinServiceButtons.json'
@@ -96,7 +99,12 @@ const quickNames = ['甘快办', '菜鸟速递', '公交查询', '找充电桩',
 const homeSectionOrder = ref<HomeSection[]>(resolveSectionOrder())
 const homeSectionSummary = computed(() => homeSectionOrder.value.map(section => homeSectionTitles[section]).join('、'))
 const sections = computed(() => homeSectionOrder.value.flatMap(section => managementGroups[section]))
-const sectionOptions = computed(() => sections.value.filter(value => value !== '六大核心模块').map(value => ({ value, label: value })))
+function groupTitle(section: string) {
+  if (section === coreSection) return homeSectionTitles.modules
+  if (section === '快捷服务') return homeSectionTitles.quick
+  return section
+}
+const sectionOptions = computed(() => sections.value.map(value => ({ value, label: groupTitle(value) })))
 const aliases: Record<string, string> = { 实时公交: '公交查询', 客运停车: '客运中心', 智慧政策: '政策速递' }
 const typeNames = { internal: '本小程序', mini: '其他小程序', web: '网页', app: '外部 App' }
 type TargetType = keyof typeof typeNames
@@ -107,6 +115,7 @@ interface Button {
   deleted?: number
   builtinKey?: string
   fixed?: boolean
+  description?: string
   targetName?: string
   unavailable?: boolean
   targetType: TargetType
@@ -154,9 +163,10 @@ function isIncompleteShortLink(button: Button) {
   return button.targetType === 'mini' && typeof button.path === 'string' && /^[\w-]{8,32}$/.test(button.path)
 }
 function serviceSection(name: string, section: string) {
+  if (section === '功能模块') return coreSection
   if (section === adSection) return '其他功能'
-  if (['生活信息', '首页便民服务', '便民服务'].includes(section) || ['家政服务', '养老服务', '儿童帮扶'].includes(name)) return '生活信息'
-  if (section === '今日安定' || name === '乡镇风采') return '今日安定'
+  if (['生活信息', '首页便民服务', '便民服务'].includes(section) || ['家政服务', '养老服务', '儿童帮扶', '乡镇风采'].includes(name)) return '生活信息'
+  if (section === '今日安定') return '今日安定'
   if (['政策速递', '智慧政策'].includes(section) || ['政策速递', '政府通讯录'].includes(name)) return '政策速递'
   if (['快捷服务', '首页快捷服务', '便民导航'].includes(section) || quickNames.includes(name)) return '快捷服务'
   return '其他功能'
@@ -172,18 +182,18 @@ const groups = computed(() => {
     const name = aliases[service.name] || service.name
     const core = coreNames.includes(name)
     const fixed = core || ['甘快办', '菜鸟速递'].includes(name)
-    const override = overrides.get(builtinKey)
-    if (seen.has(name) || (override?.deleted && !fixed)) continue
+    const saved = overrides.get(builtinKey)
+    if (seen.has(name) || saved?.deleted) continue
     seen.add(name)
     const targetType = service.appId || service.targetName ? 'mini' : 'internal'
-    const saved = override?.deleted ? undefined : override
     const useSavedTarget = saved && (!fixed || (targetType === 'mini' && isMiniProgram(saved)))
     all.push({
       ...service, targetType, path: service.appId ? paths.get(service.appId) || '' : service.path,
       ...(useSavedTarget ? saved : undefined),
+      description: saved?.description ?? service.description,
       image: saved?.image || service.image, builtinKey, fixed,
       name: fixed || aliases[service.name] ? name : saved?.name || name,
-      section: core ? '六大核心模块' : serviceSection(name, service.section === '便民服务' && name === '法律咨询' ? '' : service.section),
+      section: core ? coreSection : serviceSection(name, service.section === '便民服务' && name === '法律咨询' ? '' : service.section),
       unavailable: !saved && ['客运中心', '学区划分'].includes(name)
     })
   }
@@ -191,7 +201,7 @@ const groups = computed(() => {
   if (featured && isMiniProgram(featured)) all.push({ ...featured, fixed: true, section: adSection })
   for (const button of buttons.value) {
     if (button.builtinKey || button.deleted) continue
-    const name = aliases[button.name] || button.name
+    const name = button.section === '功能模块' ? button.name : aliases[button.name] || button.name
     const section = button.section === adSection && isMiniProgram(button) ? adSection : serviceSection(name, button.section)
     const entry = { ...button, section, ...(section === adSection ? {} : { name }) }
     const index = section === '快捷服务' ? all.findIndex(item => item.section === section && item.name === name) : -1
@@ -202,7 +212,7 @@ const groups = computed(() => {
 
   return sections.value.map(name => {
     const items = all.filter(button => button.section === name)
-    const order = name === '六大核心模块' ? coreNames : name === '快捷服务' ? quickNames : name === '政策速递' ? ['政策速递'] : null
+    const order = name === coreSection ? coreNames : name === '快捷服务' ? quickNames : name === '政策速递' ? ['政策速递'] : null
     if (order) {
       const rank = (label: string) => order.includes(label) ? order.indexOf(label) : order.length
       items.sort((a, b) => rank(a.name) - rank(b.name))
@@ -249,7 +259,7 @@ async function toggleOtherSection() {
 }
 
 function open(section: string, button?: Button) {
-  draft.value = button ? { ...button, section: section === '六大核心模块' ? '功能模块' : section } : empty(section)
+  draft.value = button ? { ...button, section: section === '功能模块' ? coreSection : section } : empty(section)
   visible.value = true
 }
 function resetTarget() {

@@ -121,7 +121,7 @@
 .search-results-title { font: 600 35rpx/1.35 var(--display-font); }
 .subheading { margin: 22rpx 0 12rpx; font-size: 26rpx; font-weight: 600; }
 .life-grid, .core-grid, .quick-grid { display: grid; gap: 12rpx; }
-/* 便民导航与快捷服务分成两个区块，快捷服务排在广告位之后 */
+/* 快捷服务与便民导航分成两个区块，便民导航排在广告位之后 */
 .quick-section { padding-top: 20rpx; }
 .quick-section .quick-grid { gap: 16rpx 10rpx; }
 .quick-section .subheading { margin: 20rpx 0 10rpx; }
@@ -153,6 +153,7 @@
 .quick-entry .entry-desc { font-size: 20rpx; }
 .quick-entry .entry-icon { padding: 9rpx; border-radius: 18rpx; background: #eef3f1; }
 .line-entry, .article { border-top: 1rpx solid var(--rule); min-height: 74rpx; padding: 12rpx 0; }
+.life-grid .line-entry { grid-column: 1 / -1; }
 .line-entry { gap: 16rpx; }
 .line-entry .entry-copy, .article-title { flex: 1; min-width: 0; }
 .article { display: flex; align-items: center; gap: 14rpx; box-sizing: border-box; font-size: 26rpx; }

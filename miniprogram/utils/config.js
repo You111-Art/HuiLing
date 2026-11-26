@@ -12,10 +12,10 @@ function currentEnvironment() {
   try {
     if (wx.getAccountInfoSync().miniProgram.envVersion === 'develop') {
       const device = wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()
+      const baseURL = device.platform === 'devtools' ? development.simulatorBaseURL : development.deviceBaseURL
       return {
-        baseURL: device.platform === 'devtools' ? development.simulatorBaseURL : development.deviceBaseURL,
-        // 真机调试的逻辑层可能在电脑运行，但 image 组件始终由手机加载。
-        imageBaseURL: development.deviceBaseURL,
+        baseURL,
+        imageBaseURL: baseURL,
         debug: true
       }
     }

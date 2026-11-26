@@ -18,7 +18,7 @@ function config(version, platform, legacy = false) {
 
 test('开发者工具与手机开发版连接本机；体验版和正式版始终连接线上', () => {
   assert.equal(config('develop', 'devtools').baseURL, 'http://localhost:8094/api')
-  assert.equal(config('develop', 'devtools').imageBaseURL, 'http://192.168.1.3:8094/api')
+  assert.equal(config('develop', 'devtools').imageBaseURL, 'http://localhost:8094/api')
   for (const platform of ['android', 'ios']) {
     assert.equal(config('develop', platform).baseURL, 'http://192.168.1.3:8094/api')
     assert.equal(config('develop', platform).imageBaseURL, 'http://192.168.1.3:8094/api')
@@ -53,11 +53,11 @@ function buttons() {
   return { api: context.module.exports, images: images.module.exports, requests, navigations, toasts }
 }
 
-function home({ api, images, toasts }) {
+function home({ api, images, toasts, http = {} }) {
   let definition
   vm.runInNewContext(source('pages/index/index.js'), {
     Component: value => { definition = value },
-    require: name => name.includes('mini-program-links') ? api : name.endsWith('/image') ? images : {},
+    require: name => name.includes('mini-program-links') ? api : name.endsWith('/image') ? images : http,
     wx: { showToast: options => toasts.push(options.title) }, console: quiet
   })
   return { ...definition.methods, data: structuredClone(definition.data),
@@ -71,6 +71,24 @@ function home({ api, images, toasts }) {
     }
   }
 }
+
+test('首页使用随包轮播图启动，后台更换素材后优先展示新图', async () => {
+  const fixture = buttons()
+  const banners = [
+    { id: 1, title: '乡村', image: '/images/banners/crop.jpg' },
+    { id: 2, title: '新图', image: 'https://cdn.example.com/images/banners/crop.jpg' }
+  ]
+  const http = { get: async path => ({ success: true, data: path === '/home/banners' ? banners : {} }) }
+  const page = home({ ...fixture, http })
+  for (const banner of page.data.carouselImages) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', banner.url)))
+  }
+  await page.loadHomeContent()
+  assert.equal(page.data.carouselImages[0].url, fixture.images.imageUrl(banners[0].image))
+  assert.equal(page.data.carouselImages[0].fallbackSrc, '/images/home/crop.jpg')
+  assert.equal(page.data.carouselImages[1].url, banners[1].image)
+  assert.equal(page.data.carouselImages[1].fallbackSrc, '')
+})
 
 test('管理端广告与客运覆盖配置进入首页，点击客运使用已配置的目标小程序', async () => {
   const fixture = buttons()
@@ -134,7 +152,7 @@ test('首页读取后端区块顺序，兼容缺少顺序的旧响应和无效�
   assert.deepEqual(actualOrder(), defaults)
 })
 
-test('便民导航与快捷服务分成两个区块，广告位排在快捷服务之前', () => {
+test('快捷服务与便民导航分成两个区块，广告位排在便民导航之前', () => {
   const wxml = source('pages/index/index.wxml')
   const position = key => wxml.indexOf("sectionKey === '" + key + "'")
   assert.ok(position('modules') >= 0 && position('ads') >= 0 && position('quick') >= 0)
@@ -143,17 +161,17 @@ test('便民导航与快捷服务分成两个区块，广告位排在快捷服�
   assert.ok(position('quick') < position('life'))
 
   const modulesBlock = wxml.slice(position('modules'), position('ads'))
-  assert.doesNotMatch(modulesBlock, /快捷服务/)
-  assert.match(modulesBlock, /panel-title">便民导航/)
+  assert.doesNotMatch(modulesBlock, /便民导航/)
+  assert.match(modulesBlock, /panel-title">快捷服务/)
   assert.match(modulesBlock, /groups\.core/)
 
   const quickBlock = wxml.slice(position('quick'), position('life'))
-  assert.match(quickBlock, /panel-title">快捷服务/)
+  assert.match(quickBlock, /panel-title">便民导航/)
   assert.match(quickBlock, /groups\.quick/)
   assert.match(quickBlock, /groups\.extra/)
 })
 
-test('原有其他功能开关仅控制快捷服务区块内的其他服务，重试后保留原入口', async () => {
+test('原有其他功能开关仅控制便民导航区块内的其他服务，重试后保留原入口', async () => {
   const fixture = buttons()
   const { api, requests } = fixture
   const page = home(fixture)
@@ -185,7 +203,7 @@ test('原有其他功能开关仅控制快捷服务区块内的其他服务，�
   assert.ok(page.data.groups.extra.some(item => item.name === '法律咨询'))
 })
 
-test('六大核心入口与快捷服务保留，待配置入口提示，保存后跳转实际目标', async () => {
+test('内置入口按配置显示，核心模块和便民导航支持删除与新增', async () => {
   const fixture = buttons()
   const { api, requests, navigations, toasts } = fixture
   const page = home(fixture)
@@ -201,6 +219,9 @@ test('六大核心入口与快捷服务保留，待配置入口提示，保存�
     { id: 9, builtinKey: '功能模块:社会治理', section: '功能模块', name: '社会治理', image: '/service-icons/legal.png', appId: 'wx1234567890abcdef', targetType: 'mini', path: 'pages/report/index?id=1' },
     { id: 10, builtinKey: '民生服务:产业发展', section: '产业发展', name: '产业发展', image: '/service-icons/township.png', appId: 'wx1234567890abcdef', targetType: 'mini', path: '' },
     { builtinKey: '民生服务:菜鸟速递', deleted: 1 },
+    { builtinKey: '政务服务:甘快办', deleted: 1 },
+    { builtinKey: '功能模块:惠民服务', deleted: 1 },
+    { id: 42, section: '功能模块', name: '社区报名', description: '社区活动预约', image: '/service-icons/legal.png', appId: '', targetType: 'internal', path: 'pages/index/index' },
     { id: 11, section: '首页广告位', name: '原有网页入口', image: '/images/buttons/web.webp', appId: '', targetType: 'web', path: 'https://example.com' }
   ] } } })
   assert.equal(await pending, true)
@@ -211,11 +232,15 @@ test('六大核心入口与快捷服务保留，待配置入口提示，保存�
   assert.equal(navigations[0].path, 'pages/report/index?id=1')
   const pages = JSON.parse(source('app.json')).pages
   for (const [index, name] of ['smart-government', 'industry', 'investment'].entries()) {
-    tap(core()[index + 3])
+    tap(core()[index + 2])
     assert.equal(navigations[index + 1].url, '/pages/services/' + name + '/' + name)
     assert.ok(pages.includes(navigations[index + 1].url.slice(1)))
   }
-  assert.equal(page.data.groups.quick[1].name, '菜鸟速递')
+  assert.deepEqual(Array.from(core(), item => item.name), ['社会治理', '数字劳务', '智慧政务', '产业发展', '招商服务', '社区报名'])
+  assert.ok(!page.data.groups.quick.some(item => ['甘快办', '菜鸟速递'].includes(item.name)))
+  page.onSearchInput({ currentTarget: {}, detail: { value: '社区活动预约' } })
+  tap(page.data.searchResults[0])
+  assert.equal(navigations.at(-1).url, '/pages/index/index')
   assert.ok(page.data.groups.extra.some(item => item.name === '原有网页入口'))
   assert.equal(page.data.ads.length, 0)
 })
@@ -259,6 +284,21 @@ function page(file, http) {
   return { ...definition, data: structuredClone(definition.data), setData(state) { Object.assign(this.data, state) } }
 }
 const tick = () => new Promise(resolve => setImmediate(resolve))
+
+test('政策公告筛选请求独立分类并统一展示历史速递标签', async () => {
+  const policy = page('pages/services/smart-policy/smart-policy.js', {
+    get: async (url, params) => {
+      assert.equal(url, '/news/policies')
+      assert.equal(params.category, '政策公告')
+      return { content: [{ id: 1, category: '政策速递' }], last: true }
+    }
+  })
+  policy.onLoad()
+  assert.ok(policy.data.categories.some(category => category.name === '政策公告'))
+  policy.onCategoryTap({ currentTarget: { dataset: { category: '政策公告' } } })
+  await tick()
+  assert.equal(policy.data.policies[0].category, '政策公告')
+})
 
 test('政策页面重新显示时读取管理端更新后的政策列表', async () => {
   let title = '旧政策'
