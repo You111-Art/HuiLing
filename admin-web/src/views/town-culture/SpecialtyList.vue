@@ -59,7 +59,8 @@
       @change="onTableChange"
     >
       <template #bodyCell="{ column, record }">
-        <template v-if="column.key === 'image'">
+        <template v-if="column.key === 'townName'">{{ towns.find(t => t.id === record.townId)?.name || '—' }}</template>
+        <template v-else-if="column.key === 'image'">
           <a-image
             v-if="record.image"
             :src="buildImageUrl(record.image)"
@@ -101,7 +102,7 @@
       <a-descriptions v-if="current" :column="2" bordered size="small">
         <a-descriptions-item label="ID">{{ current.id }}</a-descriptions-item>
         <a-descriptions-item label="名称">{{ current.name }}</a-descriptions-item>
-        <a-descriptions-item label="所属乡镇">{{ current.townName || '—' }}</a-descriptions-item>
+        <a-descriptions-item label="所属乡镇">{{ towns.find(t => t.id === current?.townId)?.name || '—' }}</a-descriptions-item>
         <a-descriptions-item label="分类">{{ current.category }}</a-descriptions-item>
         <a-descriptions-item label="简介" :span="2">{{ current.shortDesc }}</a-descriptions-item>
         <a-descriptions-item label="产地">{{ current.origin }}</a-descriptions-item>
@@ -205,6 +206,36 @@
               <a-input-number v-model:value="editForm.sortOrder" :min="0" style="width: 100%" />
             </a-form-item>
           </a-col>
+          <a-col :span="24">
+            <a-form-item label="相册图片地址">
+              <a-select mode="tags" v-model:value="editForm.images" placeholder="输入后按回车添加" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="特色标签">
+              <a-select mode="tags" v-model:value="editForm.features" placeholder="输入后按回车添加" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="认证">
+              <a-select mode="tags" v-model:value="editForm.certification" placeholder="输入后按回车添加" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="保存方式">
+              <a-input v-model:value="editForm.storageMethod" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="制作工艺">
+              <a-input v-model:value="editForm.productionProcess" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="购买渠道">
+              <a-select mode="tags" v-model:value="editForm.purchaseChannels" placeholder="输入后按回车添加" />
+            </a-form-item>
+          </a-col>
         </a-row>
       </a-form>
     </a-modal>
@@ -248,6 +279,12 @@ const submitting = ref(false)
 const formRef = ref<FormInstance>()
 const editForm = reactive<Partial<Specialty>>({
   id: undefined,
+  purchaseChannels: [],
+  productionProcess: '',
+  storageMethod: '',
+  certification: [],
+  features: [],
+  images: [],
   name: '',
   townId: undefined,
   shortDesc: '',
@@ -339,6 +376,12 @@ function openDetail(record: Specialty) {
 function openCreate() {
   Object.assign(editForm, {
     id: undefined,
+    purchaseChannels: [],
+    productionProcess: '',
+    storageMethod: '',
+    certification: [],
+    features: [],
+    images: [],
     name: '',
     townId: undefined,
     shortDesc: '',
@@ -360,6 +403,12 @@ function openCreate() {
 function openEdit(record: Specialty) {
   Object.assign(editForm, {
     id: record.id,
+    purchaseChannels: record.purchaseChannels ?? [],
+    productionProcess: record.productionProcess ?? '',
+    storageMethod: record.storageMethod ?? '',
+    certification: record.certification ?? [],
+    features: record.features ?? [],
+    images: record.images ?? [],
     name: record.name,
     townId: record.townId,
     shortDesc: record.shortDesc,

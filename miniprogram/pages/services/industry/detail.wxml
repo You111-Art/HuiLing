@@ -1,0 +1,18 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <button wx:elif="{{failed}}" bindtap="load">加载失败，点击重试</button>
+  <view wx:elif="{{!entry}}" class="empty">该记录已不存在或无法查看</view>
+  <view wx:else class="card">
+    <text class="tag">{{entry.kind}}</text>
+    <view class="title">{{entry.title}}</view>
+    <image wx:if="{{image}}" src="{{image}}" class="photo" mode="widthFix" data-path="image" data-src="{{image}}" binderror="onImageError"/>
+    <text selectable class="body">{{entry.details}}</text>
+    <view wx:if="{{entry.location}}" class="meta">地点　<text selectable>{{entry.location}}</text></view>
+    <view wx:if="{{entry.phone}}" class="meta">联系电话　<text selectable>{{entry.phone}}</text></view>
+    <block wx:if="{{entry.kind === '农机调度'}}">
+      <view class="meta">调度状态　{{entry.state}}</view>
+      <view wx:if="{{entry.workDate}}" class="meta">作业日期　{{entry.workDate}}</view>
+      <view wx:if="{{entry.dispatchNote}}" class="meta">调度反馈　<text selectable>{{entry.dispatchNote}}</text></view>
+    </block>
+  </view>
+</view>

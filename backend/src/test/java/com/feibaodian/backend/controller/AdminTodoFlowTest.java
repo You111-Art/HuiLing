@@ -54,6 +54,33 @@ class AdminTodoFlowTest {
     }
 
     @Test
+    void adminCanRegisterAndMarkMachineOccupiedWithoutStaleOverwrites() throws Exception {
+        jdbc.execute("CREATE TABLE industry_machine (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120), " +
+                "organization VARCHAR(120), service_area VARCHAR(250), main_tasks VARCHAR(2000), " +
+                "availability VARCHAR(12), version BIGINT DEFAULT 0)");
+        String endpoint = "/admin/industry/machines";
+        String machine = "{\"name\":\"收割机\",\"organization\":\"镇合作社\",\"serviceArea\":\"东村\"," +
+                "\"mainTasks\":\"小麦收割\",\"availability\":\"空闲\",\"version\":0}";
+        mvc.perform(post(endpoint).header("Authorization", adminAuth)
+                        .contentType(MediaType.APPLICATION_JSON).content(machine))
+                .andExpect(jsonPath("$.success").value(true));
+        mvc.perform(put(endpoint + "/1").header("Authorization", adminAuth)
+                        .contentType(MediaType.APPLICATION_JSON).content(machine.replace("空闲","占用中")))
+                .andExpect(jsonPath("$.success").value(true));
+        mvc.perform(put(endpoint + "/1").header("Authorization", adminAuth)
+                        .contentType(MediaType.APPLICATION_JSON).content(machine))
+                .andExpect(jsonPath("$.success").value(false));
+        mvc.perform(get(endpoint).header("Authorization", adminAuth))
+                .andExpect(jsonPath("$.data[0].availability").value("占用中"))
+                .andExpect(jsonPath("$.data[0].serviceArea").value("东村"))
+                .andExpect(jsonPath("$.data[0].mainTasks").value("小麦收割"));
+        mvc.perform(get("/home/industry/machines"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].name").value("收割机"))
+                .andExpect(jsonPath("$.data[0].availability").value("占用中"));
+    }
+
+    @Test
     void submittedFeedbackAndOtherPendingWorkAppearInAuthorizedDashboard() throws Exception {
         createAdmin("13000000002", AdminUser.Role.ADMIN, AdminUser.Status.PENDING);
         AdminUser normalAdmin = createAdmin("13000000003", AdminUser.Role.ADMIN, AdminUser.Status.ACTIVE);
@@ -79,8 +106,8 @@ class AdminTodoFlowTest {
         todos(adminAuth)
                 .andExpect(jsonPath("$.data.counts.feedback").value(1))
                 .andExpect(jsonPath("$.data.feedbackStatuses.PENDING").value(1))
-                .andExpect(jsonPath("$.data.counts.children").value(1))
-                .andExpect(jsonPath("$.data.counts.housekeeping").value(0))
+                .andExpect(jsonPath("$.data.counts.children").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.data.counts.housekeeping").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.data.counts.investmentConsultations").value(1))
                 .andExpect(jsonPath("$.data.counts.investmentArticles").value(nullValue()))
                 .andExpect(jsonPath("$.data.counts.industryDispatch").value(1))
@@ -88,7 +115,7 @@ class AdminTodoFlowTest {
         todos("Bearer " + jwt.generateAdminToken(normalAdmin.getId()))
                 .andExpect(jsonPath("$.data.counts.adminAccounts").doesNotHaveJsonPath());
         mvc.perform(get("/children-assistance/admin/pending-review").header("Authorization", adminAuth))
-                .andExpect(jsonPath("$.data.totalElements").value(1));
+                .andExpect(status().isNotFound());
         mvc.perform(get("/feedback/admin/pending").header("Authorization", adminAuth))
                 .andExpect(jsonPath("$.data.totalElements").value(1));
 
@@ -105,31 +132,36 @@ class AdminTodoFlowTest {
     }
 
     @Test
-    void pendingClaimListMatchesTheDashboardAndSupportsReviewWithoutAUserId() throws Exception {
-        jdbc.update("INSERT INTO users (id, openid) VALUES (100, 'claim-user'), (101, 'other-claim-user')");
-        jdbc.update("INSERT INTO insurance_products (id, name) VALUES (101, '测试保险')");
-        jdbc.update("INSERT INTO insurance_policies " +
-                "(id, product_id, user_id, policy_number, insured_name, sum_assured, premium, start_date, end_date) " +
-                "VALUES (101,101,100,'POL1','投保人',1000,100,CURRENT_DATE,CURRENT_DATE), " +
-                "(102,101,101,'POL2','投保人',1000,100,CURRENT_DATE,CURRENT_DATE)");
-        jdbc.update("INSERT INTO insurance_claims (id, policy_id, claim_number, incident_date, status) VALUES " +
-                "(101,101,'C1',CURRENT_DATE,'SUBMITTED'), (102,102,'C2',CURRENT_DATE,'UNDER_REVIEW'), " +
-                "(103,101,'C3',CURRENT_DATE,'APPROVED')");
+    void retiredClaimsAreAbsentFromDashboard() throws Exception {
+        todos(adminAuth).andExpect(jsonPath("$.data.counts.insurance").doesNotHaveJsonPath());
+        mvc.perform(get(CLAIMS).header("Authorization", adminAuth)).andExpect(status().isNotFound());
+    }
 
-        todos(adminAuth).andExpect(jsonPath("$.data.counts.insurance").value(2));
-        mvc.perform(get(CLAIMS).header("Authorization", "Bearer " + jwt.generateToken(100L)))
-                .andExpect(status().isForbidden());
-        mvc.perform(get(CLAIMS).header("Authorization", adminAuth).param("pending", "true").param("size", "1"))
-                .andExpect(jsonPath("$.data.totalElements").value(2));
-        mvc.perform(get(CLAIMS).header("Authorization", adminAuth).param("pending", "true").param("userId", "100"))
-                .andExpect(jsonPath("$.data.totalElements").value(1))
-                .andExpect(jsonPath("$.data.content[0].policyId").value(101))
-                .andExpect(jsonPath("$.data.content[0].userId").value(100));
-        mvc.perform(put(CLAIMS + "/101/status").header("Authorization", adminAuth)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"APPROVED\",\"auditNotes\":\"通过\",\"payoutAmount\":120}"))
-                .andExpect(jsonPath("$.success").value(true));
-        todos(adminAuth).andExpect(jsonPath("$.data.counts.insurance").value(1));
+    @Test
+    void credentialsAndAssignedRoleControlAccess() throws Exception {
+        String credentials = "{\"username\":\"support-test\",\"password\":\"test-password\"}";
+        String registration = "{\"username\":\"support-test\",\"password\":\"test-password\","
+                + "\"phone\":\"13912345678\",\"nickname\":\"客服\"}";
+        mvc.perform(post("/admin/account/register").contentType(MediaType.APPLICATION_JSON).content(registration))
+                .andExpect(jsonPath("$.data.role").value("ADMIN"))
+                .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
+        AdminUser account = admins.findByUsername("support-test").orElseThrow();
+        mvc.perform(post("/admin/account/login").contentType(MediaType.APPLICATION_JSON).content(credentials))
+                .andExpect(jsonPath("$.success").value(false));
+        String base = "/admin/account/" + account.getId();
+        mvc.perform(put(base + "/role").header("Authorization", adminAuth).param("role", "CUSTOMER_SERVICE"))
+                .andExpect(jsonPath("$.data.role").value("CUSTOMER_SERVICE"));
+        mvc.perform(put(base + "/approve").header("Authorization", adminAuth)).andExpect(jsonPath("$.success").value(true));
+        mvc.perform(post("/admin/account/login").contentType(MediaType.APPLICATION_JSON)
+                .content(credentials.replace("test-password", "wrong-password"))).andExpect(jsonPath("$.success").value(false));
+        String login = mvc.perform(post("/admin/account/login").contentType(MediaType.APPLICATION_JSON).content(credentials))
+                .andExpect(jsonPath("$.success").value(true)).andReturn().getResponse().getContentAsString();
+        String token = "Bearer " + JsonPath.read(login, "$.data.token");
+        mvc.perform(get("/feedback/admin/all").header("Authorization", token)).andExpect(status().isOk());
+        mvc.perform(get("/admin/account/list").header("Authorization", token)).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/town-culture/towns").header("Authorization", token)).andExpect(status().isForbidden());
+        mvc.perform(put(base + "/reject").header("Authorization", adminAuth)).andExpect(jsonPath("$.success").value(true));
+        mvc.perform(get("/feedback/admin/all").header("Authorization", token)).andExpect(status().isUnauthorized());
     }
 
     private ResultActions todos(String authorization) throws Exception {

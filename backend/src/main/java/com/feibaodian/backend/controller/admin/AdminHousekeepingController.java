@@ -18,7 +18,6 @@ import java.util.List;
  * /admin/housekeeping/**
  */
 @Slf4j
-@RestController
 @RequestMapping("/admin/housekeeping")
 @RequiredArgsConstructor
 public class AdminHousekeepingController {

@@ -1,0 +1,1 @@
+ALTER TABLE industry_entry ADD COLUMN summary VARCHAR(160) NULL;

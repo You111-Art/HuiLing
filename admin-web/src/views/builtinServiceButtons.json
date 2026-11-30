@@ -44,27 +44,6 @@
   },
   {
     "section": "便民服务",
-    "name": "儿童帮扶",
-    "image": "/service-icons/children-vaccine.png",
-    "appId": "",
-    "path": "/pages/services/children-vaccine/children-vaccine"
-  },
-  {
-    "section": "便民服务",
-    "name": "养老服务",
-    "image": "/service-icons/elderly-care.png",
-    "appId": "",
-    "path": "/pages/services/elderly-care/elderly-care"
-  },
-  {
-    "section": "便民服务",
-    "name": "家政服务",
-    "image": "/service-icons/housekeeping.png",
-    "appId": "",
-    "path": "/pages/services/housekeeping/housekeeping"
-  },
-  {
-    "section": "便民服务",
     "name": "法律咨询",
     "image": "/service-icons/legal.png",
     "appId": "",
@@ -83,13 +62,6 @@
     "image": "/service-icons/legal.png",
     "appId": "",
     "path": "/pages/services/legal/legal"
-  },
-  {
-    "section": "政务服务",
-    "name": "反诈宣传",
-    "image": "/service-icons/anti-fraud.png",
-    "appId": "",
-    "path": "/pages/services/anti-fraud/anti-fraud"
   },
   {
     "section": "政务服务",
@@ -128,31 +100,10 @@
   },
   {
     "section": "民生服务",
-    "name": "家政服务",
-    "image": "/service-icons/housekeeping.png",
-    "appId": "",
-    "path": "/pages/services/housekeeping/housekeeping"
-  },
-  {
-    "section": "民生服务",
-    "name": "养老服务",
-    "image": "/service-icons/elderly-care.png",
-    "appId": "",
-    "path": "/pages/services/elderly-care/elderly-care"
-  },
-  {
-    "section": "民生服务",
     "name": "菜鸟速递",
     "image": "/service-icons/express.png",
     "appId": "wx99007df82e840301",
     "path": ""
-  },
-  {
-    "section": "民生服务",
-    "name": "儿童帮扶",
-    "image": "/service-icons/children-vaccine.png",
-    "appId": "",
-    "path": "/pages/services/children-vaccine/children-vaccine"
   },
   {
     "section": "民生服务",
@@ -167,13 +118,6 @@
     "image": "/service-icons/school-district.png",
     "appId": "",
     "path": "/pages/services/school-district/school-district"
-  },
-  {
-    "section": "文化教育",
-    "name": "乡镇风采",
-    "image": "/service-icons/township.png",
-    "appId": "",
-    "path": "/pages/services/town-culture/town-culture"
   },
   {
     "section": "文化教育",

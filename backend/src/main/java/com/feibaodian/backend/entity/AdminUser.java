@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
  * 后台管理员账号实体（独立于小程序用户 users 表）
  */
 @Data
+@org.hibernate.annotations.DynamicUpdate
 @Entity
 @Table(name = "admin_users")
 public class AdminUser {
@@ -21,6 +22,14 @@ public class AdminUser {
 
     @Column(nullable = false, unique = true, length = 20)
     private String phone;
+
+    @Column(unique = true, length = 50)
+    private String username;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @lombok.ToString.Exclude
+    @Column(name = "password_hash", length = 100)
+    private String passwordHash;
 
     @Column(nullable = false, length = 50)
     private String nickname;
@@ -57,7 +66,7 @@ public class AdminUser {
     private LocalDateTime updatedAt;
 
     public enum Role {
-        SUPER_ADMIN, ADMIN, READONLY
+        SUPER_ADMIN, ADMIN, CUSTOMER_SERVICE, TOWN_CULTURE, GOVERNMENT_SERVICE, READONLY
     }
 
     public enum Status {

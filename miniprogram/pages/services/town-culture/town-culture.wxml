@@ -1,4 +1,4 @@
-<!--town-culture.wxml - 乡镇风采页面-->
+<!-- 乡镇风采 -->
 <view class="town-culture-container">
 
   <!-- 搜索栏 -->
@@ -7,7 +7,7 @@
       <text class="iconfont icon-search search-icon"></text>
       <input 
         class="search-input" 
-        placeholder="搜索乡镇、景点、特产..." 
+        placeholder="{{settings.searchHint}}" 
         value="{{searchKeyword}}"
         bindinput="onSearchInput"
         bindconfirm="performSearch"
@@ -16,19 +16,22 @@
   </view>
 
   <!-- 轮播图 - 使用与首页相同的样式 -->
-  <view class="hero-section">
+  <view class="hero-section" wx:if="{{carouselImages.length}}">
     <swiper class="hero-swiper" 
             indicator-dots="true" 
             autoplay="true" 
             interval="4000" 
             duration="800"
             circular="true"
-            bindchange="onCarouselChange"
+
             touchable="true"
             skip-hidden-item-layout="true">
-      <swiper-item wx:for="{{carouselImages}}" wx:key="id" class="swiper-item">
+      <swiper-item wx:for="{{carouselImages}}" wx:key="id" class="swiper-item" bindtap="onBannerTap" data-index="{{index}}">
         <image class="carousel-image" src="{{item.url}}" mode="aspectFill" data-list="carouselImages" data-index="{{index}}" binderror="onImageError"></image>
         <view class="carousel-overlay"></view>
+        <view class="banner-copy" style="text-align:{{item.position === 'LEFT' ? 'left' : item.position === 'RIGHT' ? 'right' : 'center'}};color:{{item.textColor || '#fff'}};background-color:{{item.backgroundColor}}">
+          <text>{{item.title}}</text><text class="banner-sub">{{item.subtitle}}</text><text class="banner-sub">{{item.description}}</text>
+        </view>
       </swiper-item>
     </swiper>
   </view>
@@ -41,21 +44,21 @@
         bindtap="switchTab"
         data-tab="0"
       >
-        <text class="tab-text">乡镇介绍</text>
+        <text class="tab-text">{{settings.townTab}}</text>
       </view>
       <view 
         class="tab-item {{currentTab === 1 ? 'active' : ''}}"
         bindtap="switchTab"
         data-tab="1"
       >
-        <text class="tab-text">景点推荐</text>
+        <text class="tab-text">{{settings.attractionTab}}</text>
       </view>
       <view 
         class="tab-item {{currentTab === 2 ? 'active' : ''}}"
         bindtap="switchTab"
         data-tab="2"
       >
-        <text class="tab-text">特产展示</text>
+        <text class="tab-text">{{settings.specialtyTab}}</text>
       </view>
     </view>
   </view>
@@ -65,8 +68,8 @@
     <!-- 乡镇介绍 -->
     <view class="content-section" wx:if="{{currentTab === 0}}">
       <view class="section-header">
-        <text class="section-title">乡镇风貌</text>
-        <text class="section-desc">探索美丽乡镇，感受乡村魅力</text>
+        <text class="section-title">{{settings.townTitle}}</text>
+        <text class="section-desc">{{settings.townIntro}}</text>
       </view>
       
       <view class="town-list">
@@ -75,7 +78,7 @@
           wx:for="{{currentData}}"
           wx:key="id"
           bindtap="viewDetail"
-          data-item="{{item}}"
+          data-id="{{item.id}}"
         >
           <view class="card-image-container">
             <image class="card-image" lazy-load="true" data-list="currentData" data-index="{{index}}" binderror="onImageError" src="{{item.image}}" mode="aspectFill" />
@@ -115,8 +118,8 @@
     <!-- 景点推荐 -->
     <view class="content-section" wx:if="{{currentTab === 1}}">
       <view class="section-header">
-        <text class="section-title">景点推荐</text>
-        <text class="section-desc">发现美丽景点，享受自然风光</text>
+        <text class="section-title">{{settings.attractionTitle}}</text>
+        <text class="section-desc">{{settings.attractionIntro}}</text>
       </view>
       
       <view class="attraction-list">
@@ -125,7 +128,7 @@
           wx:for="{{currentData}}"
           wx:key="id"
           bindtap="viewDetail"
-          data-item="{{item}}"
+          data-id="{{item.id}}"
         >
           <view class="card-image-container">
             <image class="card-image" lazy-load="true" data-list="currentData" data-index="{{index}}" binderror="onImageError" src="{{item.image}}" mode="aspectFill" />
@@ -168,8 +171,8 @@
     <!-- 特产展示 -->
     <view class="content-section" wx:if="{{currentTab === 2}}">
       <view class="section-header">
-        <text class="section-title">特产展示</text>
-        <text class="section-desc">品味地方特色，体验乡土文化</text>
+        <text class="section-title">{{settings.specialtyTitle}}</text>
+        <text class="section-desc">{{settings.specialtyIntro}}</text>
       </view>
       
       <view class="specialty-list">
@@ -178,7 +181,7 @@
           wx:for="{{currentData}}"
           wx:key="id"
           bindtap="viewDetail"
-          data-item="{{item}}"
+          data-id="{{item.id}}"
         >
           <view class="card-image-container">
             <image class="card-image" lazy-load="true" data-list="currentData" data-index="{{index}}" binderror="onImageError" src="{{item.image}}" mode="aspectFill" />
@@ -211,8 +214,9 @@
       </view>
     </view>
 
-    <!-- 空状态 -->
-    <view class="empty-state" wx:if="{{currentData.length === 0}}">
+    <view class="empty-state" wx:if="{{loading}}">正在加载…</view>
+    <view class="empty-state" wx:if="{{failed}}" bindtap="refresh">加载失败，点击重试</view>
+    <view class="empty-state" wx:if="{{!loading && !failed && currentData.length === 0}}">
       <text class="empty-icon">🔍</text>
       <text class="empty-text">暂无相关内容</text>
       <text class="empty-desc">请尝试其他搜索关键词</text>

@@ -2,12 +2,8 @@
 <view class="page">
   <!-- 顶部蓝色渐变背景区域 -->
   <view class="header-section">
-    <!-- 装饰圆（独立裁剪层，避免裁剪悬挂的功能卡片） -->
-    <view class="header-decorations">
-      <view class="header-decoration decoration-1"></view>
-      <view class="header-decoration decoration-2"></view>
-    </view>
-
+    <image class="section-photo" src="/images/home/lake.jpg" mode="aspectFill" aria-hidden="true" />
+    <view class="section-shade"></view>
     <text class="profile-heading">个人中心</text>
     <!-- 用户信息区域 -->
     <view class="user-info">

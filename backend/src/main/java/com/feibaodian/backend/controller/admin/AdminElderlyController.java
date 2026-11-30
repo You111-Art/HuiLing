@@ -18,7 +18,6 @@ import javax.servlet.http.HttpServletRequest;
  * 养老服务管理端API
  */
 @Slf4j
-@RestController
 @RequestMapping("/admin/elderly")
 @RequiredArgsConstructor
 public class AdminElderlyController {

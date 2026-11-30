@@ -69,16 +69,12 @@ type TodoKey = typeof todos.items[number]['key']
 const cardDescriptions: Partial<Record<TodoKey, string>> = {
   investmentConsultations: '点击查看并回复投资者咨询',
   feedback: '需要尽快处理',
-  children: '超期未审核会被重点标记',
-  elderly: '按创建时间升序处理',
   venue: '及时响应用户'
 }
 
 const todoDescriptions: Partial<Record<TodoKey, string>> = {
   investmentConsultations: '招商服务有咨询等待回复',
   feedback: '前往反馈管理进行处理',
-  children: '及时审核以免超期',
-  elderly: '确认后通知家属',
   venue: '点击前往处理'
 }
 

@@ -59,7 +59,8 @@
       @change="onTableChange"
     >
       <template #bodyCell="{ column, record }">
-        <template v-if="column.key === 'image'">
+        <template v-if="column.key === 'townName'">{{ towns.find(t => t.id === record.townId)?.name || '—' }}</template>
+        <template v-else-if="column.key === 'image'">
           <a-image
             v-if="record.image"
             :src="buildImageUrl(record.image)"
@@ -102,13 +103,18 @@
       width="720px"
       :footer="null"
     >
+      <TownGallery v-if="current && detailVisible" :image="current.image" :images="current.images" :name="current.name" />
       <a-descriptions v-if="current" :column="2" bordered size="small">
         <a-descriptions-item label="ID">{{ current.id }}</a-descriptions-item>
         <a-descriptions-item label="名称">{{ current.name }}</a-descriptions-item>
-        <a-descriptions-item label="所属乡镇">{{ current.townName || '—' }}</a-descriptions-item>
+        <a-descriptions-item label="所属乡镇">{{ towns.find(t => t.id === current?.townId)?.name || '—' }}</a-descriptions-item>
         <a-descriptions-item label="类型">{{ current.type }}</a-descriptions-item>
         <a-descriptions-item label="简介" :span="2">{{ current.shortDesc }}</a-descriptions-item>
         <a-descriptions-item label="位置">{{ current.location }}</a-descriptions-item>
+        <a-descriptions-item label="地图坐标">
+          <a v-if="mapLink(current.coordinates)" :href="mapLink(current.coordinates, current.name)" target="_blank" rel="noopener noreferrer">{{ current.coordinates }} · 查看地图</a>
+          <span v-else>{{ current.coordinates || '未设置' }}</span>
+        </a-descriptions-item>
         <a-descriptions-item label="评分">
           <a-rate :value="current.rating" disabled allow-half style="font-size: 14px" />
           {{ current.rating }}
@@ -135,6 +141,10 @@
       :title="editForm.id ? '编辑景点' : '新增景点'"
       width="720px"
       :confirm-loading="submitting"
+      :ok-button-props="{ disabled: galleryUploading || coverUploading }"
+      :cancel-button-props="{ disabled: galleryUploading || coverUploading }"
+      :closable="!galleryUploading && !coverUploading"
+      :keyboard="!galleryUploading && !coverUploading"
       :mask-closable="false"
       @ok="submit"
       @cancel="editVisible = false"
@@ -162,7 +172,7 @@
           </a-col>
           <a-col :span="24">
             <a-form-item label="封面图">
-              <ImageUploader v-model="editForm.image" category="towns" hint="景点封面&#10;≤5MB" />
+              <ImageUploader v-model="editForm.image" category="towns" hint="景点封面&#10;≤5MB" @uploading="coverUploading = $event" />
             </a-form-item>
           </a-col>
           <a-col :span="8">
@@ -208,6 +218,47 @@
               <a-input-number v-model:value="editForm.sortOrder" :min="0" style="width: 100%" />
             </a-form-item>
           </a-col>
+          <a-col :span="24">
+            <a-form-item label="详情轮播图" extra="封面为首图，其余图片按添加顺序播放。上传时自动压缩。">
+              <a-select mode="tags" v-model:value="editForm.images" placeholder="上传图片或输入图片地址" />
+              <ImageUploader category="towns" :max-size="20" hint="添加轮播图（≤20MB）"
+                @uploaded="addGalleryPhoto" @uploading="galleryUploading = $event" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="特色标签">
+              <a-select mode="tags" v-model:value="editForm.features" placeholder="输入后按回车添加" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="地图坐标" extra="在高德地图中搜索地址或点击选点，将复制的经纬度粘贴到这里。">
+              <a-input v-model:value="editForm.coordinates" placeholder="经度,纬度" />
+              <a-space>
+                <a href="https://lbs.amap.com/tools/picker" target="_blank" rel="noopener noreferrer">地图选点</a>
+                <a v-if="mapLink(editForm.coordinates)" :href="mapLink(editForm.coordinates, editForm.name)" target="_blank" rel="noopener noreferrer">核对位置</a>
+              </a-space>
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="评分">
+              <a-input-number v-model:value="editForm.rating" :min="0" :max="5" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="推荐季节">
+              <a-input v-model:value="editForm.bestSeason" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="配套设施">
+              <a-select mode="tags" v-model:value="editForm.facilities" placeholder="输入后按回车添加" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="网站">
+              <a-input v-model:value="editForm.website" />
+            </a-form-item>
+          </a-col>
         </a-row>
       </a-form>
     </a-modal>
@@ -222,6 +273,8 @@ import type { FormInstance, Rule } from 'ant-design-vue/es/form'
 import { townCultureApi, type Attraction, type Town } from '@/api/townCulture'
 import { buildImageUrl } from '@/utils/format'
 import ImageUploader from '@/components/ImageUploader.vue'
+import TownGallery from '@/components/TownGallery.vue'
+import { mapLink, normalizeCoordinates } from '@/utils/townMap'
 
 const loading = ref(false)
 const allList = ref<Attraction[]>([])
@@ -247,10 +300,23 @@ const detailVisible = ref(false)
 const current = ref<Attraction | null>(null)
 
 const editVisible = ref(false)
+const galleryUploading = ref(false)
+const coverUploading = ref(false)
+
+function addGalleryPhoto(photo: { relativePath: string }) {
+  editForm.images = [...(editForm.images || []), photo.relativePath]
+}
 const submitting = ref(false)
 const formRef = ref<FormInstance>()
 const editForm = reactive<Partial<Attraction>>({
   id: undefined,
+  website: '',
+  facilities: [],
+  bestSeason: '',
+  rating: undefined,
+  coordinates: '',
+  features: [],
+  images: [],
   name: '',
   townId: undefined,
   shortDesc: '',
@@ -341,6 +407,13 @@ function openDetail(record: Attraction) {
 function openCreate() {
   Object.assign(editForm, {
     id: undefined,
+    website: '',
+    facilities: [],
+    bestSeason: '',
+    rating: undefined,
+    coordinates: '',
+    features: [],
+    images: [],
     name: '',
     townId: undefined,
     shortDesc: '',
@@ -361,6 +434,13 @@ function openCreate() {
 function openEdit(record: Attraction) {
   Object.assign(editForm, {
     id: record.id,
+    website: record.website ?? '',
+    facilities: record.facilities ?? [],
+    bestSeason: record.bestSeason ?? '',
+    rating: record.rating ?? undefined,
+    coordinates: record.coordinates ?? '',
+    features: record.features ?? [],
+    images: [...(record.images || [])],
     name: record.name,
     townId: record.townId,
     shortDesc: record.shortDesc,
@@ -379,6 +459,11 @@ function openEdit(record: Attraction) {
 }
 
 async function submit() {
+  const coordinates = normalizeCoordinates(editForm.coordinates)
+  if (editForm.coordinates?.trim() && !coordinates) {
+    message.warning('请输入有效的经度,纬度，例如 118.32789,32.11234')
+    return
+  }
   try {
     await formRef.value?.validate()
   } catch {
@@ -386,7 +471,7 @@ async function submit() {
   }
   submitting.value = true
   try {
-    const payload = { ...editForm }
+    const payload = { ...editForm, coordinates }
     delete payload.id
     if (editForm.id) {
       await townCultureApi.attractionUpdate(editForm.id, payload)

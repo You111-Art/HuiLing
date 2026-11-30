@@ -23,6 +23,7 @@
         <a-button @click="resetQuery">重置</a-button>
       </div>
       <a-space>
+        <a-button @click="openSettings">页面文案</a-button>
         <a-button :loading="loading" @click="fetchList">
           <template #icon><ReloadOutlined /></template>
           刷新
@@ -146,7 +147,7 @@
               <a-date-picker
                 v-model:value="editForm.startTime"
                 show-time
-                value-format="YYYY-MM-DD HH:mm:ss"
+                value-format="YYYY-MM-DDTHH:mm:ss"
                 style="width: 100%"
               />
             </a-form-item>
@@ -156,7 +157,7 @@
               <a-date-picker
                 v-model:value="editForm.endTime"
                 show-time
-                value-format="YYYY-MM-DD HH:mm:ss"
+                value-format="YYYY-MM-DDTHH:mm:ss"
                 style="width: 100%"
               />
             </a-form-item>
@@ -181,7 +182,54 @@
               <a-textarea v-model:value="editForm.description" :rows="2" />
             </a-form-item>
           </a-col>
+          <a-col :span="24">
+            <a-form-item label="跳转类型">
+              <a-select v-model:value="editForm.linkType">
+                <a-select-option value="NONE">无跳转</a-select-option>
+                <a-select-option value="TOWN">乡镇</a-select-option>
+                <a-select-option value="ATTRACTION">景点</a-select-option>
+                <a-select-option value="SPECIALTY">特产</a-select-option>
+                <a-select-option value="EXTERNAL">外部链接</a-select-option>
+              </a-select>
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="目标条目ID">
+              <a-input-number v-model:value="editForm.targetId" :min="1" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="外部链接">
+              <a-input v-model:value="editForm.externalUrl" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="背景色">
+              <a-input v-model:value="editForm.backgroundColor" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="文字颜色">
+              <a-input v-model:value="editForm.textColor" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="文字位置">
+              <a-select v-model:value="editForm.position">
+                <a-select-option value="CENTER">居中</a-select-option>
+                <a-select-option value="LEFT">居左</a-select-option>
+                <a-select-option value="RIGHT">居右</a-select-option>
+              </a-select>
+            </a-form-item>
+          </a-col>
         </a-row>
+      </a-form>
+    </a-modal>
+    <a-modal v-model:open="settingsVisible" title="乡镇风采页面文案" :confirm-loading="savingSettings" @ok="saveSettings">
+      <a-form layout="vertical">
+        <a-form-item v-for="field in settingsFields" :key="field.key" :label="field.label">
+          <a-input v-model:value="settings[field.key]" :maxlength="200" />
+        </a-form-item>
       </a-form>
     </a-modal>
   </div>
@@ -195,6 +243,38 @@ import type { FormInstance, Rule } from 'ant-design-vue/es/form'
 import { townCultureApi, type TownCultureBanner } from '@/api/townCulture'
 import { buildImageUrl } from '@/utils/format'
 import ImageUploader from '@/components/ImageUploader.vue'
+
+const settingsVisible = ref(false)
+const savingSettings = ref(false)
+const settings = ref<Record<string, string>>({})
+const settingsFields = [
+  { key: 'pageTitle', label: '页面标题' },
+  { key: 'searchHint', label: '搜索框提示' },
+  { key: 'townTab', label: '乡镇标签' },
+  { key: 'townTitle', label: '乡镇栏目标题' },
+  { key: 'townIntro', label: '乡镇栏目简介' },
+  { key: 'attractionTab', label: '景点标签' },
+  { key: 'attractionTitle', label: '景点栏目标题' },
+  { key: 'attractionIntro', label: '景点栏目简介' },
+  { key: 'specialtyTab', label: '特产标签' },
+  { key: 'specialtyTitle', label: '特产栏目标题' },
+  { key: 'specialtyIntro', label: '特产栏目简介' },
+]
+async function openSettings() {
+  try {
+    settings.value = await townCultureApi.pageSettings()
+    settingsVisible.value = true
+  } catch { message.error('页面文案加载失败') }
+}
+async function saveSettings() {
+  savingSettings.value = true
+  try {
+    await townCultureApi.saveSettings(settings.value)
+    settingsVisible.value = false
+    message.success('页面文案已保存')
+  } catch { message.error('保存失败') }
+  finally { savingSettings.value = false }
+}
 
 function statusColor(status?: string) {
   const map: Record<string, string> = {
@@ -230,6 +310,12 @@ const submitting = ref(false)
 const formRef = ref<FormInstance>()
 const editForm = reactive<Partial<TownCultureBanner>>({
   id: undefined,
+  position: 'CENTER',
+  textColor: '',
+  backgroundColor: '',
+  externalUrl: '',
+  targetId: undefined,
+  linkType: 'NONE',
   title: '',
   subtitle: '',
   image: '',
@@ -304,6 +390,12 @@ function openDetail(record: TownCultureBanner) {
 function openCreate() {
   Object.assign(editForm, {
     id: undefined,
+    position: 'CENTER',
+    textColor: '',
+    backgroundColor: '',
+    externalUrl: '',
+    targetId: undefined,
+    linkType: 'NONE',
     title: '',
     subtitle: '',
     image: '',
@@ -320,6 +412,12 @@ function openCreate() {
 function openEdit(record: TownCultureBanner) {
   Object.assign(editForm, {
     id: record.id,
+    position: record.position ?? 'CENTER',
+    textColor: record.textColor ?? '',
+    backgroundColor: record.backgroundColor ?? '',
+    externalUrl: record.externalUrl ?? '',
+    targetId: record.targetId ?? undefined,
+    linkType: record.linkType ?? 'NONE',
     title: record.title,
     subtitle: record.subtitle,
     image: record.image,

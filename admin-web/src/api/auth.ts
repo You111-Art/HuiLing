@@ -8,7 +8,7 @@ export interface LoginUserInfo {
   phone?: string
   realName?: string
   level?: number
-  status?: number
+  status?: number | string
   [key: string]: unknown
 }
 
@@ -59,20 +59,23 @@ export const authApi = {
     })
   },
   /**
-   * 管理员登录（独立账号体系，图形验证码已在前端校验）
+   * 管理员登录（账号名和密码）
    * 返回 { token, adminInfo }
    */
-  adminLogin(payload: { phone: string }) {
+  adminMe() {
+    return request<AdminUserInfo>({ url: '/admin/account/me' })
+  },
+  adminLogin(payload: { username: string; password: string }) {
     return request<{ token: string; adminInfo: AdminUserInfo }>({
       url: '/admin/account/login',
       method: 'POST',
-      data: { phone: payload.phone }
+      data: payload
     })
   },
   /**
    * 管理员注册申请（状态 PENDING，等待超级管理员审批）
    */
-  adminRegister(payload: { phone: string; nickname: string; realName?: string }) {
+  adminRegister(payload: { username: string; password: string; phone: string; nickname: string; realName?: string }) {
     return request<AdminUserInfo>({
       url: '/admin/account/register',
       method: 'POST',

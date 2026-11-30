@@ -427,6 +427,7 @@ CREATE TABLE towns (
     short_desc VARCHAR(200) COMMENT '简短描述',
     description TEXT COMMENT '详细描述',
     image VARCHAR(500) COMMENT '乡镇主图片URL',
+    images JSON COMMENT '乡镇详情轮播图',
     area DECIMAL(10,2) COMMENT '面积（平方公里）',
     population DECIMAL(8,2) COMMENT '人口（万人）',
     industry VARCHAR(100) COMMENT '主要产业',
@@ -672,3 +673,19 @@ INSERT INTO venue_bookings (booking_number, venue_name, booking_date, time_slot,
 ('BK202410170001', '市图书馆', '2024-10-20', '09:00-11:00', '13812345678', 2, '学习讨论', 'CONFIRMED'),
 ('BK202410170002', '市博物馆', '2024-10-21', '14:00-16:00', '13987654321', 1, '参观学习', 'CONFIRMED'),
 ('BK202410170003', '市文化馆', '2024-10-22', '16:00-18:00', '13611111111', 5, '排练活动', 'PENDING');
+
+CREATE TABLE IF NOT EXISTS town_culture_page (
+  id TINYINT PRIMARY KEY,
+  pageTitle VARCHAR(200) NOT NULL DEFAULT '乡镇风采',
+  searchHint VARCHAR(200) NOT NULL DEFAULT '搜索乡镇、景点、特产...',
+  townTab VARCHAR(200) NOT NULL DEFAULT '乡镇介绍',
+  townTitle VARCHAR(200) NOT NULL DEFAULT '乡镇风貌',
+  townIntro VARCHAR(200) NOT NULL DEFAULT '探索美丽乡镇，感受乡村魅力',
+  attractionTab VARCHAR(200) NOT NULL DEFAULT '景点推荐',
+  attractionTitle VARCHAR(200) NOT NULL DEFAULT '景点推荐',
+  attractionIntro VARCHAR(200) NOT NULL DEFAULT '发现美丽景点，享受自然风光',
+  specialtyTab VARCHAR(200) NOT NULL DEFAULT '特产展示',
+  specialtyTitle VARCHAR(200) NOT NULL DEFAULT '特产展示',
+  specialtyIntro VARCHAR(200) NOT NULL DEFAULT '品味地方特色，体验乡土文化'
+);
+INSERT IGNORE INTO town_culture_page (id) VALUES (1);

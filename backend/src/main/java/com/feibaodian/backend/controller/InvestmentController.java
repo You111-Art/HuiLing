@@ -46,11 +46,13 @@ public class InvestmentController {
         @NotBlank @Size(max = 4000) private String reply;
         @NotNull private Long version;
     }
-    private void authorize(String token, Long id, boolean write) {
-        if (!jwt.isAdminToken(token.substring(7)) || !admins.findById(id)
-            .filter(a -> a.getStatus() == AdminUser.Status.ACTIVE && (!write || a.getRole() != AdminUser.Role.READONLY)).isPresent()) {
+    private AdminUser authorize(String token, Long id, boolean write) {
+        if (!jwt.isAdminToken(token.substring(7))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "没有管理权限");
         }
+        return admins.findById(id)
+            .filter(a -> a.getStatus() == AdminUser.Status.ACTIVE && (!write || a.getRole() != AdminUser.Role.READONLY))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "没有管理权限"));
     }
     private ApiResponse<?> changed(int count) {
         return count == 1 ? ApiResponse.success("操作成功") : ApiResponse.error("记录已变化或不存在，请刷新后重试");
@@ -81,8 +83,10 @@ public class InvestmentController {
     }
     @PutMapping("/admin/investment/articles/{id}")
     public ApiResponse<?> edit(@PathVariable Long id, @RequestParam Long version, @RequestHeader("Authorization") String token, @RequestAttribute("userId") Long userId, @Valid @RequestBody Article a) {
-        authorize(token, userId, true);
-        return changed(jdbc.update("UPDATE investment_articles SET category=?,title=?,content=?,source=?,publish_date=?,original_url=?,status='PENDING',reason=NULL,reviewed_by=NULL,version=version+1 WHERE id=? AND version=?", a.category,a.title.trim(),a.content.trim(),a.source.trim(),a.publishDate,a.originalUrl,id,version));
+        AdminUser editor = authorize(token, userId, true);
+        String reviewUpdate = editor.getRole() == AdminUser.Role.SUPER_ADMIN
+            ? "" : "status='PENDING',reason=NULL,reviewed_by=NULL,";
+        return changed(jdbc.update("UPDATE investment_articles SET category=?,title=?,content=?,source=?,publish_date=?,original_url=?," + reviewUpdate + "version=version+1 WHERE id=? AND version=?", a.category,a.title.trim(),a.content.trim(),a.source.trim(),a.publishDate,a.originalUrl,id,version));
     }
     @PostMapping("/admin/investment/articles/{id}/review")
     public ApiResponse<?> review(@PathVariable Long id, @RequestHeader("Authorization") String token, @RequestAttribute("userId") Long userId, @Valid @RequestBody Review r) {

@@ -57,12 +57,12 @@ public class JwtUtil {
     public String generateAdminToken(Long id) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", id);
-        claims.put("accountType", "admin");
+        claims.put("accountType", "admin-password");
         return createToken(claims, id.toString());
     }
 
     public boolean isAdminToken(String token) {
-        return "admin".equals(getClaimsFromToken(token).get("accountType"));
+        return "admin-password".equals(getClaimsFromToken(token).get("accountType"));
     }
 
     private String createToken(Map<String, Object> claims, String subject) {

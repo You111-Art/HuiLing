@@ -48,7 +48,7 @@ instance.interceptors.request.use(config => {
   if (import.meta.env.DEV) {
     // 开发环境输出请求日志
     // eslint-disable-next-line no-console
-    console.debug('[api →]', config.method, config.url, config.params || config.data)
+    console.debug('[api →]', config.method, config.url, config.url?.startsWith('/admin/account/') ? undefined : config.params || config.data)
   }
   return config
 })
@@ -58,7 +58,7 @@ instance.interceptors.response.use(
     const body = response.data
     if (import.meta.env.DEV) {
       // eslint-disable-next-line no-console
-      console.debug('[api ←]', response.config.url, body)
+      console.debug('[api ←]', response.config.url)
     }
     if (body && typeof body === 'object' && 'success' in body) {
       if (body.success) {

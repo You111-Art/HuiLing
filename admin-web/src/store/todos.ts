@@ -5,12 +5,8 @@ import { request } from '@/api/request'
 const definitions = [
   { key: 'investmentConsultations', label: '待回复投资咨询', path: '/investment', query: { mode: 'consultations', status: 'PENDING' } },
   { key: 'feedback', label: '待处理反馈', path: '/feedback', query: { tab: 'pending' } },
-  { key: 'children', label: '待审核儿童援助', path: '/children-assistance', query: { tab: 'pending' } },
-  { key: 'elderly', label: '待确认养老预约', path: '/elderly/appointments', query: {} },
   { key: 'venue', label: '待确认场馆预订', path: '/venue-booking', query: { status: 'PENDING' } },
-  { key: 'housekeeping', label: '待确认家政预约', path: '/housekeeping/bookings', query: { status: 'PENDING' } },
   { key: 'recruitment', label: '待回复求职申请', path: '/recruitment/applications', query: { status: 'PENDING' } },
-  { key: 'insurance', label: '待审核保险理赔', path: '/insurance/claims', query: { pending: 'true' } },
   { key: 'investmentArticles', label: '待审核招商信息', path: '/investment', query: { mode: 'articles', status: 'PENDING' } },
   { key: 'industryDispatch', label: '待调度农机申请', path: '/industry', query: { kind: '农机调度', state: '待调度' } },
   { key: 'adminAccounts', label: '待审批管理员账号', path: '/admin-accounts', query: { status: 'PENDING' } }

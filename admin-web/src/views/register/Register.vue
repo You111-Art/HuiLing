@@ -5,6 +5,13 @@
       <div class="login-sub">管理员注册</div>
 
       <a-form layout="vertical" :model="form" ref="formRef" @finish="submit">
+        <a-form-item label="账号名" name="username" :rules="[{ required: true, message: '请输入账号名' }]">
+          <a-input v-model:value.trim="form.username" size="large" autocomplete="username" maxlength="50" />
+        </a-form-item>
+        <a-form-item label="密码" name="password" :rules="[{ required: true, min: 8, max: 64, message: '请输入8至64位密码' }]">
+          <a-input-password v-model:value="form.password" size="large" autocomplete="new-password" />
+        </a-form-item>
+
         <a-form-item
           label="手机号"
           name="phone"
@@ -83,7 +90,7 @@ const router = useRouter()
 
 const loading = ref(false)
 const formRef = ref<FormInstance>()
-const form = reactive({ phone: '', captcha: '', nickname: '', realName: '' })
+const form = reactive({ username: '', password: '', phone: '', captcha: '', nickname: '', realName: '' })
 
 // ==================== 图形验证码 ====================
 
@@ -175,6 +182,8 @@ async function submit() {
   loading.value = true
   try {
     await authApi.adminRegister({
+      username: form.username,
+      password: form.password,
       phone: form.phone,
       nickname: form.nickname,
       realName: form.realName || undefined

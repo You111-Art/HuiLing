@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.*;
  * /admin/town-culture/**
  */
 @Slf4j
-@RestController
 @RequestMapping("/admin/town-culture")
 @RequiredArgsConstructor
 public class AdminTownCultureController {
@@ -43,6 +42,11 @@ public class AdminTownCultureController {
         }
     }
 
+    @GetMapping("/towns/all")
+    public ApiResponse<java.util.List<Town>> listAllTown() {
+        return ApiResponse.success(townRepository.findAll(Sort.by(Sort.Order.desc("sortOrder"), Sort.Order.asc("id"))));
+    }
+
     @PostMapping("/towns")
     public ApiResponse<Town> createTown(@RequestBody Town town) {
         try {
@@ -62,9 +66,17 @@ public class AdminTownCultureController {
             if (body.getShortDesc() != null) town.setShortDesc(body.getShortDesc());
             if (body.getDescription() != null) town.setDescription(body.getDescription());
             if (body.getImage() != null) town.setImage(body.getImage());
+            if (body.getImages() != null) town.setImages(body.getImages());
             if (body.getLocation() != null) town.setLocation(body.getLocation());
             if (body.getContactPhone() != null) town.setContactPhone(body.getContactPhone());
             if (body.getContactAddress() != null) town.setContactAddress(body.getContactAddress());
+            if (body.getFeatures() != null) town.setFeatures(body.getFeatures());
+            if (body.getAttractions() != null) town.setAttractions(body.getAttractions());
+            if (body.getSpecialties() != null) town.setSpecialties(body.getSpecialties());
+            if (body.getCoordinates() != null) town.setCoordinates(body.getCoordinates());
+            town.setArea(body.getArea());
+            town.setPopulation(body.getPopulation());
+            if (body.getIndustry() != null) town.setIndustry(body.getIndustry());
             if (body.getStatus() != null) town.setStatus(body.getStatus());
             if (body.getSortOrder() != null) town.setSortOrder(body.getSortOrder());
             return ApiResponse.success("更新成功", townRepository.save(town));
@@ -95,6 +107,11 @@ public class AdminTownCultureController {
 
     // ==================== Attraction ====================
 
+    @GetMapping("/attractions/all")
+    public ApiResponse<java.util.List<Attraction>> listAllAttraction() {
+        return ApiResponse.success(attractionRepository.findAll(Sort.by(Sort.Order.desc("sortOrder"), Sort.Order.asc("id"))));
+    }
+
     @PostMapping("/attractions")
     public ApiResponse<Attraction> createAttraction(@RequestBody Attraction attraction) {
         try {
@@ -119,6 +136,14 @@ public class AdminTownCultureController {
             if (body.getLocation() != null) attraction.setLocation(body.getLocation());
             if (body.getOpenTime() != null) attraction.setOpenTime(body.getOpenTime());
             if (body.getTicket() != null) attraction.setTicket(body.getTicket());
+            if (body.getImages() != null) attraction.setImages(body.getImages());
+            if (body.getFeatures() != null) attraction.setFeatures(body.getFeatures());
+            if (body.getCoordinates() != null) attraction.setCoordinates(body.getCoordinates());
+            if (body.getRating() != null) attraction.setRating(body.getRating());
+            if (body.getBestSeason() != null) attraction.setBestSeason(body.getBestSeason());
+            if (body.getFacilities() != null) attraction.setFacilities(body.getFacilities());
+            if (body.getWebsite() != null) attraction.setWebsite(body.getWebsite());
+            if (body.getContactPhone() != null) attraction.setContactPhone(body.getContactPhone());
             if (body.getStatus() != null) attraction.setStatus(body.getStatus());
             if (body.getSortOrder() != null) attraction.setSortOrder(body.getSortOrder());
             return ApiResponse.success("更新成功", attractionRepository.save(attraction));
@@ -140,6 +165,11 @@ public class AdminTownCultureController {
     }
 
     // ==================== Specialty ====================
+
+    @GetMapping("/specialties/all")
+    public ApiResponse<java.util.List<Specialty>> listAllSpecialty() {
+        return ApiResponse.success(specialtyRepository.findAll(Sort.by(Sort.Order.desc("sortOrder"), Sort.Order.asc("id"))));
+    }
 
     @PostMapping("/specialties")
     public ApiResponse<Specialty> createSpecialty(@RequestBody Specialty specialty) {
@@ -163,6 +193,16 @@ public class AdminTownCultureController {
             if (body.getImage() != null) specialty.setImage(body.getImage());
             if (body.getCategory() != null) specialty.setCategory(body.getCategory());
             if (body.getPrice() != null) specialty.setPrice(body.getPrice());
+            if (body.getImages() != null) specialty.setImages(body.getImages());
+            if (body.getFeatures() != null) specialty.setFeatures(body.getFeatures());
+            if (body.getCertification() != null) specialty.setCertification(body.getCertification());
+            if (body.getStorageMethod() != null) specialty.setStorageMethod(body.getStorageMethod());
+            if (body.getProductionProcess() != null) specialty.setProductionProcess(body.getProductionProcess());
+            if (body.getPurchaseChannels() != null) specialty.setPurchaseChannels(body.getPurchaseChannels());
+            if (body.getContactPhone() != null) specialty.setContactPhone(body.getContactPhone());
+            if (body.getNutritionalValue() != null) specialty.setNutritionalValue(body.getNutritionalValue());
+            if (body.getSeason() != null) specialty.setSeason(body.getSeason());
+            if (body.getOrigin() != null) specialty.setOrigin(body.getOrigin());
             if (body.getStatus() != null) specialty.setStatus(body.getStatus());
             if (body.getSortOrder() != null) specialty.setSortOrder(body.getSortOrder());
             return ApiResponse.success("更新成功", specialtyRepository.save(specialty));
@@ -185,6 +225,11 @@ public class AdminTownCultureController {
 
     // ==================== TownCultureBanner ====================
 
+    @GetMapping("/banners/all")
+    public ApiResponse<java.util.List<TownCultureBanner>> listAllTownBanner() {
+        return ApiResponse.success(bannerRepository.findAll(Sort.by(Sort.Order.desc("sortOrder"), Sort.Order.asc("id"))));
+    }
+
     @PostMapping("/banners")
     public ApiResponse<TownCultureBanner> createBanner(@RequestBody TownCultureBanner banner) {
         try {
@@ -203,10 +248,17 @@ public class AdminTownCultureController {
             if (body.getTitle() != null) banner.setTitle(body.getTitle());
             if (body.getSubtitle() != null) banner.setSubtitle(body.getSubtitle());
             if (body.getImage() != null) banner.setImage(body.getImage());
+            if (body.getLinkType() != null) banner.setLinkType(body.getLinkType());
+            banner.setTargetId(body.getTargetId());
+            if (body.getExternalUrl() != null) banner.setExternalUrl(body.getExternalUrl());
+            if (body.getBackgroundColor() != null) banner.setBackgroundColor(body.getBackgroundColor());
+            if (body.getTextColor() != null) banner.setTextColor(body.getTextColor());
+            if (body.getPosition() != null) banner.setPosition(body.getPosition());
+            if (body.getDescription() != null) banner.setDescription(body.getDescription());
             if (body.getStatus() != null) banner.setStatus(body.getStatus());
             if (body.getSortOrder() != null) banner.setSortOrder(body.getSortOrder());
-            if (body.getStartTime() != null) banner.setStartTime(body.getStartTime());
-            if (body.getEndTime() != null) banner.setEndTime(body.getEndTime());
+            banner.setStartTime(body.getStartTime());
+            banner.setEndTime(body.getEndTime());
             return ApiResponse.success("更新成功", bannerRepository.save(banner));
         } catch (Exception e) {
             log.error("更新文化轮播图失败: {}", e.getMessage(), e);

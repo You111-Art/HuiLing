@@ -165,7 +165,6 @@ function isIncompleteShortLink(button: Button) {
 function serviceSection(name: string, section: string) {
   if (section === '功能模块') return coreSection
   if (section === adSection) return '其他功能'
-  if (['生活信息', '首页便民服务', '便民服务'].includes(section) || ['家政服务', '养老服务', '儿童帮扶', '乡镇风采'].includes(name)) return '生活信息'
   if (section === '今日安定') return '今日安定'
   if (['政策速递', '智慧政策'].includes(section) || ['政策速递', '政府通讯录'].includes(name)) return '政策速递'
   if (['快捷服务', '首页快捷服务', '便民导航'].includes(section) || quickNames.includes(name)) return '快捷服务'

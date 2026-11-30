@@ -24,12 +24,12 @@ describe('管理端待办', () => {
     await todos.refresh()
 
     expect(todos.pendingItems.map(item => item.key)).toEqual([
-      'investmentConsultations', 'feedback', 'housekeeping', 'investmentArticles'
+      'investmentConsultations', 'feedback', 'investmentArticles'
     ])
     expect(todos.items.find(item => item.key === 'feedback')).toMatchObject({
       count: 2, path: '/feedback', query: { tab: 'pending' }
     })
-    expect(todos.items.find(item => item.key === 'children')?.count).toBe(0)
+    expect(todos.items.find(item => item.key === 'venue')?.count).toBe(0)
     expect(todos.items.find(item => item.key === 'industryDispatch')?.count).toBeNull()
     expect(todos.items.some(item => item.key === 'adminAccounts')).toBe(false)
     expect(todos.partial).toBe(true)

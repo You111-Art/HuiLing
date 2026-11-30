@@ -35,12 +35,8 @@ import java.util.function.Supplier;
 public class AdminTodoController {
     private final AdminAccess access;
     private final UserFeedbackService feedback;
-    private final ChildrenAssistanceApplicationRepository children;
-    private final ElderlyAppointmentRepository elderly;
     private final VenueBookingRepository venues;
-    private final HousekeepingBookingRepository housekeeping;
     private final JobApplicationRepository jobs;
-    private final InsuranceClaimRepository claims;
     private final AdminUserRepository admins;
     private final JdbcTemplate jdbc;
 
@@ -52,12 +48,8 @@ public class AdminTodoController {
         Map<String, Long> feedbackStatuses = read("反馈状态", feedback::getStatusStatistics);
         counts.put("feedback", feedbackStatuses == null ? null : UserFeedbackRepository.OPEN_STATUSES.stream()
                 .mapToLong(status -> feedbackStatuses.getOrDefault(status.name(), 0L)).sum());
-        counts.put("children", read("儿童援助", () -> children.countByStatusIn(ChildrenAssistanceApplicationRepository.REVIEW_STATUSES)));
-        counts.put("elderly", read("养老预约", () -> elderly.countByStatus(ElderlyAppointment.AppointmentStatus.PENDING)));
         counts.put("venue", read("场馆预订", () -> venues.countByStatus(VenueBooking.BookingStatus.PENDING)));
-        counts.put("housekeeping", read("家政预约", () -> housekeeping.countByStatus(HousekeepingBooking.BookingStatus.PENDING)));
         counts.put("recruitment", read("求职申请", () -> jobs.countByStatus(JobApplication.ApplicationStatus.PENDING)));
-        counts.put("insurance", read("保险理赔", () -> claims.countByStatusIn(InsuranceClaimRepository.REVIEW_STATUSES)));
         counts.put("investmentConsultations", read("投资咨询", () ->
                 jdbc.queryForObject("SELECT COUNT(*) FROM investment_consultations WHERE status = 'PENDING'", Long.class)));
         counts.put("investmentArticles", read("招商信息", () ->

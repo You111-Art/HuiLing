@@ -5,42 +5,11 @@
       <div class="login-sub">管理员登录</div>
 
       <a-form layout="vertical" :model="form" ref="formRef" @finish="submit">
-        <a-form-item
-          label="手机号"
-          name="phone"
-          :rules="[
-            { required: true, message: '请输入手机号' },
-            { pattern: /^1\d{10}$/, message: '请输入正确的手机号' }
-          ]"
-        >
-          <a-input v-model:value="form.phone" size="large" placeholder="请输入手机号" maxlength="11" />
+        <a-form-item label="账号名" name="username" :rules="[{ required: true, message: '请输入账号名' }]">
+          <a-input v-model:value.trim="form.username" size="large" autocomplete="username" maxlength="50" />
         </a-form-item>
-
-        <a-form-item
-          label="图形验证码"
-          name="captcha"
-          :rules="[{ required: true, message: '请输入验证码' }, { validator: validateCaptcha }]"
-        >
-          <div style="display: flex; gap: 10px; align-items: center">
-            <a-input
-              v-model:value="form.captcha"
-              size="large"
-              placeholder="请输入右侧验证码"
-              maxlength="6"
-              style="flex: 1"
-            />
-            <canvas
-              ref="captchaCanvas"
-              :width="captchaWidth"
-              :height="captchaHeight"
-              style="cursor: pointer; border-radius: 6px; flex-shrink: 0; border: 1px solid #d9d9d9"
-              title="点击刷新验证码"
-              @click="refreshCaptcha"
-            />
-          </div>
-          <div style="font-size: 12px; color: #999; margin-top: 4px">
-            看不清？<a style="color: #1677ff" @click="refreshCaptcha">点击刷新</a>
-          </div>
+        <a-form-item label="密码" name="password" :rules="[{ required: true, message: '请输入密码' }]">
+          <a-input-password v-model:value="form.password" size="large" autocomplete="current-password" />
         </a-form-item>
 
         <a-button type="primary" html-type="submit" block size="large" :loading="loading">
@@ -60,10 +29,10 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, onMounted, nextTick } from 'vue'
+import { reactive, ref  } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
-import type { FormInstance, RuleObject } from 'ant-design-vue/es/form'
+import type { FormInstance } from 'ant-design-vue/es/form'
 import { authApi } from '@/api/auth'
 import { useUserStore } from '@/store/user'
 
@@ -74,88 +43,7 @@ const userStore = useUserStore()
 
 const loading = ref(false)
 const formRef = ref<FormInstance>()
-const form = reactive({ phone: '', captcha: '' })
-
-// ==================== 图形验证码 ====================
-
-const captchaCanvas = ref<HTMLCanvasElement | null>(null)
-const captchaWidth = 120
-const captchaHeight = 42
-let captchaText = ''
-
-const CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
-
-function randomInt(min: number, max: number) {
-  return Math.floor(Math.random() * (max - min + 1)) + min
-}
-
-function randomColor(min: number, max: number) {
-  return `rgb(${randomInt(min, max)},${randomInt(min, max)},${randomInt(min, max)})`
-}
-
-function drawCaptcha() {
-  const canvas = captchaCanvas.value
-  if (!canvas) return
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  const w = captchaWidth
-  const h = captchaHeight
-
-  ctx.fillStyle = '#f0f4ff'
-  ctx.fillRect(0, 0, w, h)
-
-  for (let i = 0; i < 60; i++) {
-    ctx.strokeStyle = randomColor(180, 230)
-    ctx.beginPath()
-    const x = randomInt(0, w)
-    const y = randomInt(0, h)
-    ctx.moveTo(x, y)
-    ctx.lineTo(x + 1, y + 1)
-    ctx.stroke()
-  }
-
-  captchaText = ''
-  for (let i = 0; i < 5; i++) {
-    captchaText += CHARS[Math.floor(Math.random() * CHARS.length)]
-  }
-
-  for (let i = 0; i < captchaText.length; i++) {
-    const fontSize = randomInt(22, 28)
-    ctx.font = `bold ${fontSize}px Arial, sans-serif`
-    ctx.fillStyle = randomColor(20, 130)
-    ctx.save()
-    ctx.translate(14 + i * 20, h / 2 + fontSize / 3)
-    ctx.rotate((randomInt(-20, 20) * Math.PI) / 180)
-    ctx.fillText(captchaText[i], 0, 0)
-    ctx.restore()
-  }
-
-  for (let i = 0; i < 4; i++) {
-    ctx.strokeStyle = randomColor(80, 180)
-    ctx.lineWidth = 1.2
-    ctx.beginPath()
-    ctx.moveTo(randomInt(0, w / 2), randomInt(0, h))
-    ctx.lineTo(randomInt(w / 2, w), randomInt(0, h))
-    ctx.stroke()
-  }
-}
-
-function refreshCaptcha() {
-  form.captcha = ''
-  nextTick(drawCaptcha)
-}
-
-function validateCaptcha(_rule: RuleObject, value: string) {
-  if (!value) return Promise.reject('请输入验证码')
-  if (value.toLowerCase() !== captchaText.toLowerCase()) {
-    return Promise.reject('验证码不正确')
-  }
-  return Promise.resolve()
-}
-
-onMounted(() => nextTick(drawCaptcha))
-
-// ==================== 登录提交 ====================
+const form = reactive({ username: '', password: '' })
 
 async function submit() {
   try {
@@ -165,22 +53,18 @@ async function submit() {
   }
   loading.value = true
   try {
-    const res = await authApi.adminLogin({ phone: form.phone })
+    const res = await authApi.adminLogin(form)
 
     // adminLogin 返回 { token, adminInfo }，适配 userStore
     userStore.setAuth(res.token, {
-      id: res.adminInfo.id,
-      phone: res.adminInfo.phone,
-      nickname: res.adminInfo.nickname,
-      realName: res.adminInfo.realName,
-      avatar: res.adminInfo.avatar
-    } as Parameters<typeof userStore.setAuth>[1])
+      ...res.adminInfo
+    })
 
     message.success('登录成功')
     const redirect = (route.query.redirect as string) || '/dashboard'
     router.push(redirect)
   } catch {
-    refreshCaptcha()
+    form.password = ''
   } finally {
     loading.value = false
   }

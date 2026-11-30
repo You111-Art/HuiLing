@@ -15,7 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import javax.validation.Valid;
 
-@RestController
 @RequiredArgsConstructor
 public class AdminInsuranceClaimController {
     private final AdminAccess access;

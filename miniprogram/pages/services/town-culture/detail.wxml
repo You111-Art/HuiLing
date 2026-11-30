@@ -1,0 +1,26 @@
+<view class="detail-nav {{photos.length ? 'detail-nav-overlay' : ''}}" style="padding-top:{{navTop}}px;">
+  <view class="nav-row" style="height:{{navHeight}}px">
+    <view class="nav-back" bindtap="goBack" aria-role="button" aria-label="返回"><view class="arrow"></view></view>
+    <text class="nav-title">{{item.name || '乡镇风采'}}</text>
+  </view>
+</view>
+<view wx:if="{{loading}}" class="state">正在加载…</view>
+<view wx:elif="{{error}}" class="state">{{error}}<button wx:if="{{retry}}" size="mini" bindtap="load">重新加载</button></view>
+<view wx:else class="page">
+  <swiper wx:if="{{photos.length}}" class="gallery" style="height:calc(440rpx + {{navTop + navHeight}}px)" autoplay="{{photos.length > 1}}" circular="{{photos.length > 1}}" interval="4000" indicator-dots="{{photos.length > 1}}" indicator-active-color="#fff">
+    <swiper-item wx:for="{{photos}}" wx:key="*this"><image src="{{item}}" data-src="{{item}}" data-path="photos[{{index}}]" binderror="onImageError" bindtap="preview" mode="aspectFill"/></swiper-item>
+  </swiper>
+  <view class="sheet">
+    <view class="title">{{item.name}}</view>
+    <view wx:if="{{item.shortDesc}}" class="subtitle">{{item.shortDesc}}</view>
+    <view class="tags"><text wx:for="{{item.features}}" wx:key="*this">{{item}}</text></view>
+    <view wx:if="{{item.description}}" class="section"><view class="heading">详细介绍</view><text selectable class="body">{{item.description}}</text></view>
+    <view wx:if="{{facts.length}}" class="section"><view class="heading">实用信息</view>
+      <view class="row" wx:for="{{facts}}" wx:key="key">
+        <text class="label">{{item.label}}</text>
+        <view wx:if="{{item.key === 'coordinates' && position}}" class="map-link" bindtap="openMap" aria-role="button">{{item.value}} · 查看地图</view>
+        <text wx:else selectable>{{item.value}}</text>
+      </view>
+    </view>
+  </view>
+</view>

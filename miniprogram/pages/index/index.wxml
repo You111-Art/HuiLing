@@ -92,16 +92,6 @@
           <view wx:if="{{!groups.quick.length}}" class="section-state">暂无便民导航</view>
         </view>
 
-        <view wx:elif="{{sectionKey === 'life'}}" class="panel life-section">
-          <view class="panel-title">生活信息</view>
-          <view class="life-grid">
-            <block wx:for="{{groups.life}}" wx:key="id">
-              <template is="entry" data="{{item, style: (item.id === '文化教育:乡镇风采' || item.name === '乡镇风采') ? 'line-entry' : 'life-entry', iconPath: 'groups.life[' + index + '].icon'}}" />
-            </block>
-          </view>
-          <view wx:if="{{!groups.life.length}}" class="section-state">暂无生活信息</view>
-        </view>
-
         <view wx:elif="{{sectionKey === 'policy'}}" class="panel policy-section">
           <view class="panel-title">政策速递</view>
           <view wx:for="{{policyItems}}" wx:key="id" class="article" bindtap="onArticleTap" data-id="{{item.id}}" role="button">

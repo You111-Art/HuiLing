@@ -16,7 +16,6 @@ import java.util.List;
  * 乡镇风采控制器
  */
 @Slf4j
-@RestController
 @RequestMapping("/town-culture")
 @RequiredArgsConstructor
 public class TownCultureController {

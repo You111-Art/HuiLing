@@ -132,7 +132,7 @@ test('首页读取后端区块顺序，兼容缺少顺序的旧响应和无效�
   const fixture = buttons()
   const { api, requests } = fixture
   const page = home(fixture)
-  const defaults = ['modules', 'ads', 'quick', 'life', 'policy', 'news']
+  const defaults = ['modules', 'ads', 'quick', 'policy', 'news']
   const actualOrder = () => Array.from(page.data.contentSections)
   const load = async config => {
     const pending = api.loadButtons(page)
@@ -141,7 +141,7 @@ test('首页读取后端区块顺序，兼容缺少顺序的旧响应和无效�
   }
 
   assert.deepEqual(actualOrder(), defaults)
-  const returnedOrder = ['search', 'carousel', 'modules', 'ads', 'quick', 'life', 'news', 'policy']
+  const returnedOrder = ['search', 'carousel', 'modules', 'ads', 'quick', 'news', 'policy']
   await load({ buttons: [], otherSectionHidden: false, sectionOrder: returnedOrder })
   assert.deepEqual(actualOrder(), returnedOrder.slice(2))
   await load({ buttons: [], otherSectionHidden: false, sectionOrder: ['search', 'carousel', 'ads'] })
@@ -158,14 +158,14 @@ test('快捷服务与便民导航分成两个区块，广告位排在便民导�
   assert.ok(position('modules') >= 0 && position('ads') >= 0 && position('quick') >= 0)
   assert.ok(position('modules') < position('ads'))
   assert.ok(position('ads') < position('quick'))
-  assert.ok(position('quick') < position('life'))
+  assert.ok(position('quick') < position('policy'))
 
   const modulesBlock = wxml.slice(position('modules'), position('ads'))
   assert.doesNotMatch(modulesBlock, /便民导航/)
   assert.match(modulesBlock, /panel-title">快捷服务/)
   assert.match(modulesBlock, /groups\.core/)
 
-  const quickBlock = wxml.slice(position('quick'), position('life'))
+  const quickBlock = wxml.slice(position('quick'), position('policy'))
   assert.match(quickBlock, /panel-title">便民导航/)
   assert.match(quickBlock, /groups\.quick/)
   assert.match(quickBlock, /groups\.extra/)

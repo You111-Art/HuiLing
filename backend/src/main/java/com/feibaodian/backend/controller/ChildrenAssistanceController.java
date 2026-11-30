@@ -22,7 +22,6 @@ import java.util.Map;
  * 儿童帮扶申请控制器
  */
 @Slf4j
-@RestController
 @RequestMapping("/children-assistance")
 @RequiredArgsConstructor
 public class ChildrenAssistanceController {

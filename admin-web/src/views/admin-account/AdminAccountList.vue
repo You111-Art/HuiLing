@@ -37,9 +37,8 @@
     >
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'role'">
-          <a-tag :color="record.role === 'SUPER_ADMIN' ? 'red' : 'blue'">
-            {{ record.role === 'SUPER_ADMIN' ? '超级管理员' : record.role === 'ADMIN' ? '管理员' : '只读' }}
-          </a-tag>
+          <a-select :value="record.role" :options="roles" style="width: 145px" :disabled="record.id === user.userInfo?.id"
+                    @change="changeRole(record.id, String($event))" />
         </template>
         <template v-else-if="column.key === 'status'">
           <a-tag :color="statusColor(record.status)">
@@ -93,6 +92,19 @@ import { message } from 'ant-design-vue'
 import { request } from '@/api/request'
 import type { PageResult } from '@/api/feedback'
 
+import { useUserStore } from '@/store/user'
+const user = useUserStore()
+const roles = [
+  { value: 'SUPER_ADMIN', label: '超级管理员' }, { value: 'ADMIN', label: '管理员' },
+  { value: 'CUSTOMER_SERVICE', label: '客服' }, { value: 'TOWN_CULTURE', label: '产业发展管理' },
+  { value: 'GOVERNMENT_SERVICE', label: '政府服务管理' }
+]
+async function changeRole(id: number, role: string) {
+  await request({ url: `/admin/account/${id}/role`, method: 'PUT', params: { role } })
+  await fetchList()
+  message.success('角色已更新')
+}
+
 interface AdminAccount {
   id: number
   phone?: string
@@ -136,10 +148,11 @@ const pagination = reactive({
 
 const columns = [
   { title: 'ID', dataIndex: 'id', key: 'id', width: 70 },
+  { title: '账号名', dataIndex: 'username', key: 'username' },
   { title: '手机号', dataIndex: 'phone', key: 'phone', width: 130 },
   { title: '昵称', dataIndex: 'nickname', key: 'nickname', width: 120 },
   { title: '真实姓名', dataIndex: 'realName', key: 'realName', width: 110 },
-  { title: '角色', key: 'role', width: 110 },
+  { title: '角色', key: 'role', width: 170 },
   { title: '状态', key: 'status', width: 90 },
   { title: '登录次数', dataIndex: 'loginCount', key: 'loginCount', width: 90 },
   { title: '注册时间', key: 'createdAt', width: 170 },

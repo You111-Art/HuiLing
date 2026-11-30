@@ -6,6 +6,8 @@ import com.feibaodian.backend.config.WebConfig;
 import com.feibaodian.backend.entity.UserFeedback;
 import com.feibaodian.backend.exception.GlobalExceptionHandler;
 import com.feibaodian.backend.interceptor.JwtInterceptor;
+import com.feibaodian.backend.interceptor.AdminPermissionInterceptor;
+import com.feibaodian.backend.repository.AdminUserRepository;
 import com.feibaodian.backend.service.FeedbackImageService;
 import com.feibaodian.backend.service.UserFeedbackService;
 import com.feibaodian.backend.util.JwtUtil;
@@ -54,6 +56,9 @@ class FeedbackImageControllerTest {
     @Import({ WebConfig.class, FeedbackController.class, FeedbackImageService.class, GlobalExceptionHandler.class })
     static class TestConfig {
         @Bean UserFeedbackService feedbackService() { return mock(UserFeedbackService.class); }
+        @Bean AdminPermissionInterceptor adminPermissions() {
+            return new AdminPermissionInterceptor(mock(AdminUserRepository.class), mock(JwtUtil.class));
+        }
         @Bean JwtInterceptor jwtInterceptor() {
             JwtUtil jwt = mock(JwtUtil.class);
             when(jwt.getUserIdFromToken("user-token")).thenReturn(1L);

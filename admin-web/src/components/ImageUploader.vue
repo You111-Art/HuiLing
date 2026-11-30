@@ -18,6 +18,7 @@
     <!-- 上传区域 -->
     <a-upload
       v-else
+      :disabled="uploading"
       :show-upload-list="false"
       :before-upload="beforeUpload"
       :custom-request="customRequest"
@@ -88,6 +89,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', val: string): void
   /** 上传成功后触发，传递完整上传结果（含 url、relativePath、size） */
   (e: 'uploaded', result: { relativePath: string; url: string; size: number }): void
+  (e: 'uploading', value: boolean): void
   (e: 'remove'): void
 }>()
 
@@ -112,6 +114,7 @@ function beforeUpload(file: File): boolean {
 
 async function customRequest({ file }: { file: File }) {
   uploading.value = true
+  emit('uploading', true)
   try {
     const result = await imageApi.upload(file, props.category)
     emit('update:modelValue', result.relativePath)
@@ -125,6 +128,7 @@ async function customRequest({ file }: { file: File }) {
     message.error((e as Error).message || '上传失败')
   } finally {
     uploading.value = false
+    emit('uploading', false)
   }
 }
 

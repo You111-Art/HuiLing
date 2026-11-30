@@ -1,4 +1,5 @@
 @import "../../styles/main-tabs.wxss";
+@import "../../styles/tab-photo.wxss";
 
 .page {
   height: 100vh;
@@ -6,11 +7,13 @@
   flex-direction: column;
 }
 .masthead {
+  position: relative;
   flex-shrink: 0;
   padding: calc(env(safe-area-inset-top) + 54rpx) 36rpx 30rpx;
-  background: linear-gradient(115deg, #153739, #245452);
+  background: var(--pine);
 }
 .masthead-title {
+  position: relative;
   display: block;
   margin-right: 180rpx;
   font: 600 54rpx/1.35 var(--display-font);
@@ -18,14 +21,15 @@
   color: #fff;
 }
 .search-box {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 18rpx;
-  margin-top: 24rpx;
+  margin-top: 210rpx;
   padding: 0 24rpx;
   height: 74rpx;
-  border-radius: 16rpx;
-  background: #f6f8f4;
+  border-radius: 40rpx;
+  background: rgba(255,255,255,.95);
 }
 .search-icon { width: 31rpx; height: 31rpx; }
 .search-input { flex: 1; min-width: 0; font-size: 26rpx; color: var(--ink); }
@@ -38,7 +42,7 @@
   color: var(--muted);
   font-size: 26rpx;
 }
-.category-item.active { color: var(--pine); font-weight: 650; }
+.category-item.active { color: #000; font-weight: 650; }
 .category-item.active::after {
   content: "";
   position: absolute;
@@ -50,12 +54,17 @@
   background: var(--pine);
 }
 .scroll-container { flex: 1; height: 0; min-height: 0; }
-.news-list { margin: 24rpx 24rpx 32rpx; border-radius: 24rpx; background: #fff; overflow: hidden; border: 1rpx solid var(--rule); }
-.news-card { margin: 0 30rpx; padding: 30rpx 0; }
-.news-card + .news-card { border-top: 1rpx solid var(--rule); }
+.news-list { padding: 24rpx; }
+.news-card {
+  padding: 26rpx 30rpx;
+  background: #fff;
+  border: 1rpx solid var(--rule);
+  border-radius: 22rpx;
+}
+.news-card + .news-card { margin-top: 16rpx; }
 .news-card:active { opacity: .76; }
 .news-labels { display: flex; align-items: center; gap: 14rpx; margin-bottom: 12rpx; }
-.category-name { color: var(--pine); font-size: 23rpx; font-weight: 600; }
+.category-name { padding: 4rpx 14rpx; background: #edf4f0; border-radius: 8rpx; color: #000; font-size: 23rpx; font-weight: 600; }
 .top-badge { border: 1rpx solid #a79060; border-radius: 6rpx; padding: 2rpx 9rpx; color: #755a2d; font-size: 20rpx; }
 .news-title { display: block; font-size: 33rpx; font-weight: 600; line-height: 1.5; }
 .news-summary {

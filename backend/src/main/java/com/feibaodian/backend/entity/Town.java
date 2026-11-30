@@ -33,6 +33,10 @@ public class Town {
     
     @Column(name = "image", length = 500)
     private String image;
+
+    @Convert(converter = StringListConverter.class)
+    @Column(name = "images", columnDefinition = "JSON")
+    private List<String> images;
     
     @Column(name = "area", precision = 10, scale = 2)
     private BigDecimal area;

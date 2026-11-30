@@ -24,10 +24,8 @@ export const useUserStore = defineStore('user', () => {
   }
 
   async function logout() {
-    try {
-      await authApi.logout()
-    } catch {
-      /* ignore */
+    if (token.value) {
+      try { await authApi.logout() } catch { /* clear local session */ }
     }
     token.value = ''
     userInfo.value = null

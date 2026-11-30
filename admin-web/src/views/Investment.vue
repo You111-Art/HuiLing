@@ -20,7 +20,7 @@
         </a-space>
       </template>
     </a-table>
-    <a-modal v-model:open="open" :title="mode === '信息发布' ? '信息编辑（保存后待审核）' : '咨询回复'" :confirm-loading="saving" @ok="save" width="720px">
+    <a-modal v-model:open="open" :title="mode === '投资者咨询' ? '咨询回复' : draft.id ? '信息编辑' : '新建信息（保存后待审核）'" :confirm-loading="saving" @ok="save" width="720px">
       <a-form layout="vertical">
         <template v-if="mode === '信息发布'">
           <a-form-item label="分类" required><a-select v-model:value="draft.category" :options="categories.map(value => ({value}))" /></a-form-item>

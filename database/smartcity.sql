@@ -23,11 +23,13 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS `admin_users`;
 CREATE TABLE `admin_users`  (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '管理员ID',
-  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '手机号（登录账号）',
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '联系手机号',
+    username VARCHAR(50) UNIQUE,
+    password_hash VARCHAR(100),
   `nickname` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '昵称',
   `real_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '真实姓名',
   `avatar` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '头像URL',
-  `role` enum('SUPER_ADMIN','ADMIN','READONLY') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'ADMIN' COMMENT '角色',
+  `role` enum('SUPER_ADMIN','ADMIN','CUSTOMER_SERVICE','TOWN_CULTURE','GOVERNMENT_SERVICE','READONLY') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'ADMIN' COMMENT '角色',
   `status` enum('PENDING','ACTIVE','DISABLED') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'PENDING' COMMENT '状态：PENDING待审批 ACTIVE已启用 DISABLED已禁用',
   `last_login_at` datetime NULL DEFAULT NULL COMMENT '最后登录时间',
   `login_count` int(11) NULL DEFAULT 0 COMMENT '登录次数',
@@ -43,8 +45,8 @@ CREATE TABLE `admin_users`  (
 -- ----------------------------
 -- Records of admin_users
 -- ----------------------------
-INSERT INTO `admin_users` VALUES (1, '13800138000', '超级管理员', '系统管理员', NULL, 'SUPER_ADMIN', 'ACTIVE', '2026-10-28 09:17:07', 3, NULL, '2026-05-15 10:34:22', '2026-10-28 09:17:07');
-INSERT INTO `admin_users` VALUES (2, '13800138001', '乐芙兰', NULL, NULL, 'ADMIN', 'PENDING', NULL, 0, NULL, '2026-05-15 10:41:06', '2026-05-15 10:41:06');
+INSERT INTO `admin_users` (id,phone,nickname,real_name,avatar,role,status,last_login_at,login_count,remark,created_at,updated_at) VALUES (1, '13800138000', '超级管理员', '系统管理员', NULL, 'SUPER_ADMIN', 'ACTIVE', '2026-10-28 09:17:07', 3, NULL, '2026-05-15 10:34:22', '2026-10-28 09:17:07');
+INSERT INTO `admin_users` (id,phone,nickname,real_name,avatar,role,status,last_login_at,login_count,remark,created_at,updated_at) VALUES (2, '13800138001', '乐芙兰', NULL, NULL, 'ADMIN', 'PENDING', NULL, 0, NULL, '2026-05-15 10:41:06', '2026-05-15 10:41:06');
 
 -- ----------------------------
 -- Table structure for attractions
@@ -1716,3 +1718,21 @@ INSERT INTO `venue_bookings` VALUES (2, '2025-11-14', 'BK20251017145626950', NUL
 INSERT INTO `venue_bookings` VALUES (3, '2026-05-11', 'BK20260511141035062', NULL, '2026-05-11 14:10:35.092000', 1, '19968954512', '', 'CONFIRMED', '16:00-18:00', '2026-05-13 11:50:55.133000', '市图书馆');
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+ALTER TABLE towns ADD COLUMN images JSON NULL;
+
+CREATE TABLE IF NOT EXISTS town_culture_page (
+  id TINYINT PRIMARY KEY,
+  pageTitle VARCHAR(200) NOT NULL DEFAULT '乡镇风采',
+  searchHint VARCHAR(200) NOT NULL DEFAULT '搜索乡镇、景点、特产...',
+  townTab VARCHAR(200) NOT NULL DEFAULT '乡镇介绍',
+  townTitle VARCHAR(200) NOT NULL DEFAULT '乡镇风貌',
+  townIntro VARCHAR(200) NOT NULL DEFAULT '探索美丽乡镇，感受乡村魅力',
+  attractionTab VARCHAR(200) NOT NULL DEFAULT '景点推荐',
+  attractionTitle VARCHAR(200) NOT NULL DEFAULT '景点推荐',
+  attractionIntro VARCHAR(200) NOT NULL DEFAULT '发现美丽景点，享受自然风光',
+  specialtyTab VARCHAR(200) NOT NULL DEFAULT '特产展示',
+  specialtyTitle VARCHAR(200) NOT NULL DEFAULT '特产展示',
+  specialtyIntro VARCHAR(200) NOT NULL DEFAULT '品味地方特色，体验乡土文化'
+);
+INSERT IGNORE INTO town_culture_page (id) VALUES (1);

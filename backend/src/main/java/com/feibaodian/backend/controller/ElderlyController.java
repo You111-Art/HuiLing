@@ -21,7 +21,6 @@ import java.time.LocalDate;
 import java.util.List;
 
 @Slf4j
-@RestController
 @RequestMapping("/elderly")
 @RequiredArgsConstructor
 public class ElderlyController {

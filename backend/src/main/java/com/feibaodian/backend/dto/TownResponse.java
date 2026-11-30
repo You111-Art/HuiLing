@@ -18,6 +18,7 @@ public class TownResponse {
     private String shortDesc;
     private String description;
     private String image;
+    private List<String> images;
     private BigDecimal area;
     private BigDecimal population;
     private String industry;
@@ -49,6 +50,7 @@ public class TownResponse {
         response.setShortDesc(town.getShortDesc());
         response.setDescription(town.getDescription());
         response.setImage(town.getImage());
+        response.setImages(town.getImages());
         response.setArea(town.getArea());
         response.setPopulation(town.getPopulation());
         response.setIndustry(town.getIndustry());

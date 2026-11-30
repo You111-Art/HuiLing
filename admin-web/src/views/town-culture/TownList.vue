@@ -83,6 +83,7 @@
 
     <!-- 详情弹窗 -->
     <a-modal v-model:open="detailVisible" :title="`乡镇详情 · ${current?.name}`" width="700px" :footer="null">
+      <TownGallery v-if="current && detailVisible" :image="current.image" :images="current.images" :name="current.name" />
       <a-descriptions v-if="current" :column="2" bordered size="small">
         <a-descriptions-item label="ID">{{ current.id }}</a-descriptions-item>
         <a-descriptions-item label="名称">{{ current.name }}</a-descriptions-item>
@@ -91,6 +92,10 @@
         <a-descriptions-item label="人口">{{ current.population }} 万人</a-descriptions-item>
         <a-descriptions-item label="主要产业">{{ current.industry }}</a-descriptions-item>
         <a-descriptions-item label="位置">{{ current.location }}</a-descriptions-item>
+        <a-descriptions-item label="地图坐标">
+          <a v-if="mapLink(current.coordinates)" :href="mapLink(current.coordinates, current.name)" target="_blank" rel="noopener noreferrer">{{ current.coordinates }} · 查看地图</a>
+          <span v-else>{{ current.coordinates || '未设置' }}</span>
+        </a-descriptions-item>
         <a-descriptions-item label="联系电话">{{ current.contactPhone }}</a-descriptions-item>
         <a-descriptions-item label="联系地址" :span="2">{{ current.contactAddress }}</a-descriptions-item>
         <a-descriptions-item label="特色" :span="2">
@@ -114,6 +119,10 @@
       :title="editForm.id ? '编辑乡镇' : '新增乡镇'"
       width="720px"
       :confirm-loading="submitting"
+      :ok-button-props="{ disabled: galleryUploading || coverUploading }"
+      :cancel-button-props="{ disabled: galleryUploading || coverUploading }"
+      :closable="!galleryUploading && !coverUploading"
+      :keyboard="!galleryUploading && !coverUploading"
       :mask-closable="false"
       @ok="submit"
       @cancel="editVisible = false"
@@ -137,7 +146,14 @@
           </a-col>
           <a-col :span="24">
             <a-form-item label="封面图">
-              <ImageUploader v-model="editForm.image" category="towns" hint="乡镇封面&#10;≤5MB" />
+              <ImageUploader v-model="editForm.image" category="towns" hint="乡镇封面&#10;≤5MB" @uploading="coverUploading = $event" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="详情轮播图" extra="封面为首图，其余图片按添加顺序播放。上传时自动压缩。">
+              <a-select mode="tags" v-model:value="editForm.images" placeholder="上传图片或输入图片地址" />
+              <ImageUploader category="towns" :max-size="20" hint="添加轮播图（≤20MB）"
+                @uploaded="addGalleryPhoto" @uploading="galleryUploading = $event" />
             </a-form-item>
           </a-col>
           <a-col :span="8">
@@ -183,6 +199,30 @@
               </a-radio-group>
             </a-form-item>
           </a-col>
+          <a-col :span="24">
+            <a-form-item label="特色标签">
+              <a-select mode="tags" v-model:value="editForm.features" placeholder="输入后按回车添加" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="代表景点">
+              <a-select mode="tags" v-model:value="editForm.attractions" placeholder="输入后按回车添加" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="地方特产">
+              <a-select mode="tags" v-model:value="editForm.specialties" placeholder="输入后按回车添加" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="24">
+            <a-form-item label="地图坐标" extra="在高德地图中搜索地址或点击选点，将复制的经纬度粘贴到这里。">
+              <a-input v-model:value="editForm.coordinates" placeholder="经度,纬度" />
+              <a-space>
+                <a href="https://lbs.amap.com/tools/picker" target="_blank" rel="noopener noreferrer">地图选点</a>
+                <a v-if="mapLink(editForm.coordinates)" :href="mapLink(editForm.coordinates, editForm.name)" target="_blank" rel="noopener noreferrer">核对位置</a>
+              </a-space>
+            </a-form-item>
+          </a-col>
         </a-row>
       </a-form>
     </a-modal>
@@ -197,6 +237,8 @@ import type { FormInstance, Rule } from 'ant-design-vue/es/form'
 import { townCultureApi, type Town } from '@/api/townCulture'
 import { buildImageUrl } from '@/utils/format'
 import ImageUploader from '@/components/ImageUploader.vue'
+import TownGallery from '@/components/TownGallery.vue'
+import { mapLink, normalizeCoordinates } from '@/utils/townMap'
 
 const loading = ref(false)
 const allList = ref<Town[]>([])
@@ -213,10 +255,21 @@ const detailVisible = ref(false)
 const current = ref<Town | null>(null)
 
 const editVisible = ref(false)
+const galleryUploading = ref(false)
+const coverUploading = ref(false)
+
+function addGalleryPhoto(photo: { relativePath: string }) {
+  editForm.images = [...(editForm.images || []), photo.relativePath]
+}
 const submitting = ref(false)
 const formRef = ref<FormInstance>()
 const editForm = reactive<Partial<Town>>({
   id: undefined,
+  coordinates: '',
+  specialties: [],
+  attractions: [],
+  features: [],
+  images: [],
   name: '',
   shortDesc: '',
   description: '',
@@ -292,6 +345,11 @@ function openDetail(record: Town) {
 function openCreate() {
   Object.assign(editForm, {
     id: undefined,
+    coordinates: '',
+    specialties: [],
+    attractions: [],
+    features: [],
+    images: [],
     name: '',
     shortDesc: '',
     description: '',
@@ -312,6 +370,11 @@ function openCreate() {
 function openEdit(record: Town) {
   Object.assign(editForm, {
     id: record.id,
+    coordinates: record.coordinates ?? '',
+    specialties: record.specialties ?? [],
+    attractions: record.attractions ?? [],
+    features: record.features ?? [],
+    images: [...(record.images || [])],
     name: record.name,
     shortDesc: record.shortDesc,
     description: record.description,
@@ -330,6 +393,11 @@ function openEdit(record: Town) {
 }
 
 async function submit() {
+  const coordinates = normalizeCoordinates(editForm.coordinates)
+  if (editForm.coordinates?.trim() && !coordinates) {
+    message.warning('请输入有效的经度,纬度，例如 118.32789,32.11234')
+    return
+  }
   try {
     await formRef.value?.validate()
   } catch {
@@ -337,7 +405,7 @@ async function submit() {
   }
   submitting.value = true
   try {
-    const payload = { ...editForm }
+    const payload = { ...editForm, coordinates }
     delete payload.id
     if (editForm.id) {
       await townCultureApi.townUpdate(editForm.id, payload)

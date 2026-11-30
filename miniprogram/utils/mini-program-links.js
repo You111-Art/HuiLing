@@ -1,6 +1,6 @@
 const config = require('./config')
 const { imageUrl } = require('./image')
-const defaultSectionOrder = ['search', 'carousel', 'modules', 'ads', 'quick', 'life', 'policy', 'news']
+const defaultSectionOrder = ['search', 'carousel', 'modules', 'ads', 'quick', 'policy', 'news']
 // 微信「复制链接」得到的小程序链接，例如 #小程序://腾讯地图/找充电桩/b6FqXv830qJDpsr。
 const shortLinkPattern = /^#(?:小程序|小游戏):\/\//
 let paths = {}

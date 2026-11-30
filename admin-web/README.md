@@ -55,11 +55,9 @@ npm run dev
 
 浏览器访问 `http://localhost:5173`
 
-### 默认登录账号
+### 管理端登录
 
-使用手机号 + 图形验证码登录（对接 `/api/auth/captcha/login`）。
-
-测试账号见 `database/add_admin_user.sql`，或联系后端同学获取。
+使用已启用的账号名和密码登录。首次部署、账号迁移和角色范围见[管理端登录说明](README_LOGIN.md)。
 
 ---
 
@@ -109,7 +107,6 @@ server {
 |------|------|--------|
 | `VITE_API_BASE` | 后端 API 基础地址 | `http://localhost:8086/api` |
 | `VITE_APP_TITLE` | 页面标题 | `智慧城市后台管理` |
-| `VITE_ADMIN_PHONES` | 允许登录的手机号白名单（逗号分隔） | `13800138000` |
 | `VITE_PROXY_API` | 开发时是否启用 Vite 代理（`true`/`false`） | `false` |
 
 `.env.development` 用于本地开发，`.env.production` 用于生产构建，均已提交到仓库（不含敏感信息）。

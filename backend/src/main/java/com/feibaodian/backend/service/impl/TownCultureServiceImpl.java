@@ -64,7 +64,7 @@ public class TownCultureServiceImpl implements TownCultureService {
     public TownResponse getTownById(Long id) {
         log.info("获取乡镇详情，ID：{}", id);
         Optional<Town> townOpt = townRepository.findById(id);
-        if (townOpt.isPresent()) {
+        if (townOpt.isPresent() && townOpt.get().getStatus() == Town.TownStatus.ACTIVE) {
             Town town = townOpt.get();
             // 增加浏览次数
             townRepository.incrementViewCount(id);
@@ -108,7 +108,7 @@ public class TownCultureServiceImpl implements TownCultureService {
     public AttractionResponse getAttractionById(Long id) {
         log.info("获取景点详情，ID：{}", id);
         Optional<Attraction> attractionOpt = attractionRepository.findById(id);
-        if (attractionOpt.isPresent()) {
+        if (attractionOpt.isPresent() && attractionOpt.get().getStatus() == Attraction.AttractionStatus.ACTIVE) {
             Attraction attraction = attractionOpt.get();
             // 增加浏览次数
             attractionRepository.incrementViewCount(id);
@@ -180,7 +180,7 @@ public class TownCultureServiceImpl implements TownCultureService {
     public SpecialtyResponse getSpecialtyById(Long id) {
         log.info("获取特产详情，ID：{}", id);
         Optional<Specialty> specialtyOpt = specialtyRepository.findById(id);
-        if (specialtyOpt.isPresent()) {
+        if (specialtyOpt.isPresent() && specialtyOpt.get().getStatus() == Specialty.SpecialtyStatus.ACTIVE) {
             Specialty specialty = specialtyOpt.get();
             // 增加浏览次数
             specialtyRepository.incrementViewCount(id);

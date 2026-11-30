@@ -27,7 +27,7 @@ public class MiniProgramLinkController {
     // 快捷服务（modules）与便民导航（quick）分开成块，广告位（ads）排在便民导航之前。
     // 小程序与管理端都按此顺序渲染，修改时三端同步。
     private static final List<String> HOME_SECTION_ORDER = List.of(
-        "search", "carousel", "modules", "ads", "quick", "life", "policy", "news");
+        "search", "carousel", "modules", "ads", "quick", "policy", "news");
     private static final Map<String, String> CORE_PAGE_PATHS = Map.of(
         "功能模块:智慧政务", "pages/services/smart-government/smart-government",
         "民生服务:产业发展", "pages/services/industry/industry",
@@ -106,12 +106,7 @@ public class MiniProgramLinkController {
             "COALESCE(target_type, CASE WHEN app_id = '' THEN 'internal' ELSE 'mini' END) AS targetType, path, description " +
             "FROM mini_program_buttons b WHERE NOT EXISTS (SELECT 1 FROM deleted_builtin_buttons d WHERE d.builtin_key=b.builtin_key) " +
             "UNION ALL SELECT NULL,1,builtin_key,NULL,NULL,NULL,NULL,NULL,NULL,NULL FROM deleted_builtin_buttons ORDER BY id");
-        for (Map<String, Object> row : rows) {
-            if (row.get("section") != null && isTownCultureEntry(row.get("builtinKey"), row.get("section"), row.get("name"))) {
-                row.put("section", "生活信息");
-            }
-        }
-        return rows;
+        return rows.stream().filter(row -> !retired(row.get("builtinKey"), row.get("section"), row.get("name"), row.get("path"))).toList();
     }
 
     @PostMapping("/admin/mini-program-buttons")
@@ -162,13 +157,17 @@ public class MiniProgramLinkController {
         return count == 1 ? ApiResponse.success("已删除") : ApiResponse.error("自定义按钮不存在");
     }
 
-    private static boolean isTownCultureEntry(Object key, Object section, Object name) {
-        return "文化教育:乡镇风采".equals(key) || (key == null && "乡镇风采".equals(name)
-                && !AD_SECTION.equals(section) && !"功能模块".equals(section));
+    private static boolean retired(Object key, Object section, Object name, Object path) {
+        String retiredNames = "家政服务|养老服务|儿童帮扶|乡镇风采|反诈宣传|保险服务";
+        return "生活信息".equals(section) || "首页便民服务".equals(section)
+                || (key == null && "便民服务".equals(section))
+                || String.valueOf(key).matches(".+:(" + retiredNames + ")")
+                || String.valueOf(name).matches(retiredNames)
+                || String.valueOf(path).trim().matches("/?pages/services/(town-culture|housekeeping|anti-fraud|elderly-care|children-vaccine|insurance)/.*");
     }
 
     private void normalizeHomeDestination(Button button) {
-        if (isTownCultureEntry(button.builtinKey, button.section, button.name.trim())) button.section = "生活信息";
+        if (retired(button.builtinKey, button.section, button.name.trim(), button.path)) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "该功能已下线");
         button.path = button.path.trim();
         if (button.targetType == null) button.targetType = button.appId.isEmpty() ? "internal" : "mini";
         if ("internal".equals(button.targetType)
@@ -191,7 +190,7 @@ public class MiniProgramLinkController {
         private String builtinKey;
         @NotNull @Size(max = 1024)
         private String path;
-        @NotNull @Pattern(regexp = "首页广告位|生活信息|今日安定|功能模块|快捷服务|政策速递|便民导航|智慧政策|产业发展|招商服务|其他功能|首页快捷服务|首页便民服务|便民服务|政务服务|交通出行|民生服务|文化教育")
+        @NotNull @Pattern(regexp = "首页广告位|今日安定|功能模块|快捷服务|政策速递|便民导航|智慧政策|产业发展|招商服务|其他功能|首页快捷服务|便民服务|政务服务|交通出行|民生服务|文化教育")
         private String section;
         @javax.validation.constraints.NotBlank @Size(max = 32)
         private String name;

@@ -47,7 +47,7 @@ class MiniProgramLinkControllerTest {
             mvc.perform(get(BUTTONS).param("includeVisibility", "true"))
                 .andExpect(jsonPath("$.data.otherSectionHidden").value(false))
                 .andExpect(jsonPath("$.data.sectionOrder").value(
-                    contains("search", "carousel", "modules", "ads", "quick", "life", "policy", "news")))
+                    contains("search", "carousel", "modules", "ads", "quick", "policy", "news")))
                 .andExpect(jsonPath("$.data.buttons[0].name").value("法律咨询"))
                 .andExpect(jsonPath("$.data.buttons[1].name").value("垠上鲜"))
                 .andExpect(jsonPath("$.data.buttons[1].targetType").value("mini"))

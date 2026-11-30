@@ -1,5 +1,7 @@
 <view class="page">
   <view class="masthead">
+    <image class="section-photo" src="/images/home/news-banner.jpg" mode="aspectFill" aria-hidden="true" />
+    <view class="section-shade"></view>
     <text class="masthead-title">动态资讯</text>
     <view class="search-box">
       <image class="search-icon" src="/images/search.png" mode="aspectFit" />

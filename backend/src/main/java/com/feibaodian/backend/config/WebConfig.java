@@ -15,6 +15,7 @@ import java.nio.file.Paths;
 @RequiredArgsConstructor
 public class WebConfig implements WebMvcConfigurer {
     
+    private final com.feibaodian.backend.interceptor.AdminPermissionInterceptor adminPermissions;
     private final JwtInterceptor jwtInterceptor;
 
     @Value("${app.upload.image-dir:./images}")
@@ -62,12 +63,12 @@ public class WebConfig implements WebMvcConfigurer {
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(adminPermissions);
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns(
                         "/auth/**",
                         "/integrations/handling-result",
-                        "/admin/auth/login",
                         "/admin/account/register",  // 管理员注册申请（无需登录）
                         "/admin/account/login",     // 管理员登录（无需登录）
                         "/error",

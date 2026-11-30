@@ -25,6 +25,7 @@ class InvestmentControllerTest {
         JwtUtil jwt = mock(JwtUtil.class);
         AdminUserRepository admins = mock(AdminUserRepository.class);
         AdminUser admin = mock(AdminUser.class);
+        when(admin.getRole()).thenReturn(AdminUser.Role.ADMIN);
         when(admin.getStatus()).thenReturn(AdminUser.Status.ACTIVE);
         when(jwt.isAdminToken("test-token")).thenReturn(true);
         when(admins.findById(1L)).thenReturn(Optional.of(admin));
@@ -46,6 +47,14 @@ class InvestmentControllerTest {
             .requestAttr("userId", 1L).contentType(MediaType.APPLICATION_JSON).content(article))
             .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
         verify(jdbc).update("UPDATE investment_articles SET category=?,title=?,content=?,source=?,publish_date=?,original_url=?,status='PENDING',reason=NULL,reviewed_by=NULL,version=version+1 WHERE id=? AND version=?",
+            "涉企事项", "标题", "正文", "来源", LocalDate.of(2026, 11, 12), "https://example.com", 4L, 0L);
+        when(admin.getRole()).thenReturn(AdminUser.Role.SUPER_ADMIN);
+        when(jdbc.update("UPDATE investment_articles SET category=?,title=?,content=?,source=?,publish_date=?,original_url=?,version=version+1 WHERE id=? AND version=?",
+            "涉企事项", "标题", "正文", "来源", LocalDate.of(2026, 11, 12), "https://example.com", 4L, 0L)).thenReturn(1);
+        mvc.perform(put("/admin/investment/articles/4?version=0").header("Authorization", "Bearer test-token")
+            .requestAttr("userId", 1L).contentType(MediaType.APPLICATION_JSON).content(article))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
+        verify(jdbc).update("UPDATE investment_articles SET category=?,title=?,content=?,source=?,publish_date=?,original_url=?,version=version+1 WHERE id=? AND version=?",
             "涉企事项", "标题", "正文", "来源", LocalDate.of(2026, 11, 12), "https://example.com", 4L, 0L);
         mvc.perform(post("/admin/investment/consultations/2/reply").header("Authorization", "Bearer test-token")
             .requestAttr("userId", 1L).contentType(MediaType.APPLICATION_JSON).content("{\"reply\":\"已回复\",\"version\":0}"))

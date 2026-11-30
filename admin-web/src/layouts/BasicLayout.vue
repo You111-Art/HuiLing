@@ -91,7 +91,7 @@ import { Modal } from 'ant-design-vue'
 import { useAppStore } from '@/store/app'
 import { useUserStore } from '@/store/user'
 import { useTodoStore } from '@/store/todos'
-import { adminMenuRoutes } from '@/router'
+import { adminMenuRoutes, canOpen } from '@/router'
 
 const appStore = useAppStore()
 const userStore = useUserStore()
@@ -110,6 +110,7 @@ const groupedMenu = computed<MenuNode[]>(() => {
   const groups = new Map<string, MenuNode>()
   const standalone: MenuNode[] = []
   for (const r of adminMenuRoutes) {
+    if (!canOpen(userStore.userInfo?.role, r.path)) continue
     const meta = (r.meta ?? {}) as { title?: string; icon?: string; group?: string }
     const node: MenuNode = {
       key: r.path,

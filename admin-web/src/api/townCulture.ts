@@ -8,6 +8,7 @@ export interface Town {
   shortDesc?: string
   description?: string
   image?: string
+  images?: string[]
   area?: number
   population?: number
   industry?: string
@@ -119,12 +120,18 @@ export interface PageResult<T> {
 // ==================== API 封装 ====================
 
 export const townCultureApi = {
+  pageSettings() {
+    return request<Record<string, string>>({ url: '/town-culture/page-settings' })
+  },
+  saveSettings(data: Record<string, string>) {
+    return request({ url: '/admin/town-culture/page-settings', method: 'PUT', data })
+  },
   // ---------- 乡镇 ----------
   townList(params?: { page?: number; size?: number }) {
     return request<PageResult<Town>>({ url: '/town-culture/towns/page', params })
   },
   townAll() {
-    return request<Town[]>({ url: '/town-culture/towns' })
+    return request<Town[]>({ url: '/admin/town-culture/towns/all' })
   },
   townDetail(id: number) {
     return request<Town>({ url: `/town-culture/towns/${id}` })
@@ -135,7 +142,7 @@ export const townCultureApi = {
     return request<PageResult<Attraction>>({ url: '/town-culture/attractions/page', params })
   },
   attractionAll() {
-    return request<Attraction[]>({ url: '/town-culture/attractions' })
+    return request<Attraction[]>({ url: '/admin/town-culture/attractions/all' })
   },
   attractionDetail(id: number) {
     return request<Attraction>({ url: `/town-culture/attractions/${id}` })
@@ -152,7 +159,7 @@ export const townCultureApi = {
     return request<PageResult<Specialty>>({ url: '/town-culture/specialties/page', params })
   },
   specialtyAll() {
-    return request<Specialty[]>({ url: '/town-culture/specialties' })
+    return request<Specialty[]>({ url: '/admin/town-culture/specialties/all' })
   },
   specialtyDetail(id: number) {
     return request<Specialty>({ url: `/town-culture/specialties/${id}` })
@@ -166,7 +173,7 @@ export const townCultureApi = {
 
   // ---------- 文化轮播图 ----------
   bannerList() {
-    return request<TownCultureBanner[]>({ url: '/town-culture/banners' })
+    return request<TownCultureBanner[]>({ url: '/admin/town-culture/banners/all' })
   },
   bannerActive() {
     return request<TownCultureBanner[]>({ url: '/town-culture/banners/active' })

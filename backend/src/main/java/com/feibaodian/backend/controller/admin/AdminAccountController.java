@@ -37,10 +37,20 @@ public class AdminAccountController {
     private final AdminUserRepository adminUserRepository;
     private final JwtUtil jwtUtil;
 
+    private static final org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder passwords =
+            new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(12);
+
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    @ResponseStatus(org.springframework.http.HttpStatus.BAD_REQUEST)
+    public ApiResponse<Void> invalidRequest() {
+        return ApiResponse.error("请求字段或格式不正确");
+    }
+
     // ==================== DTO ====================
 
-    @Data
-    public static class RegisterRequest {
+    @lombok.Getter
+    @lombok.Setter
+    public static class RegisterRequest extends LoginRequest {
         @NotBlank(message = "手机号不能为空")
         @Pattern(regexp = "^1[3-9]\\d{9}$", message = "手机号格式不正确")
         private String phone;
@@ -51,8 +61,13 @@ public class AdminAccountController {
 
     @Data
     public static class LoginRequest {
-        @NotBlank(message = "手机号不能为空")
-        private String phone;
+        @NotBlank
+        @Pattern(regexp = "[a-zA-Z0-9_.-]{3,50}", message = "账号名须为3至50位字母、数字、点、下划线或短横线")
+        private String username;
+        @NotBlank
+        @javax.validation.constraints.Size(min = 8, max = 64, message = "密码须为8至64个字符")
+        @lombok.ToString.Exclude
+        private String password;
     }
 
     @Data
@@ -64,6 +79,7 @@ public class AdminAccountController {
     @Data
     public static class AdminUserInfo {
         private Long id;
+        private String username;
         private String phone;
         private String nickname;
         private String realName;
@@ -76,6 +92,7 @@ public class AdminAccountController {
 
         public static AdminUserInfo from(AdminUser a) {
             AdminUserInfo info = new AdminUserInfo();
+            info.setUsername(a.getUsername());
             info.setId(a.getId());
             info.setPhone(a.getPhone());
             info.setNickname(a.getNickname());
@@ -105,6 +122,14 @@ public class AdminAccountController {
             }
 
             AdminUser admin = new AdminUser();
+            if (adminUserRepository.findByUsername(request.getUsername()).isPresent()) {
+                return ApiResponse.error("账号名已使用");
+            }
+            if (request.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+                return ApiResponse.error("密码最长为72个UTF-8字节");
+            }
+            admin.setUsername(request.getUsername());
+            admin.setPasswordHash(passwords.encode(request.getPassword()));
             admin.setPhone(request.getPhone());
             admin.setNickname(request.getNickname());
             admin.setRealName(request.getRealName());
@@ -116,24 +141,24 @@ public class AdminAccountController {
             return ApiResponse.success("注册申请已提交，请等待超级管理员审批后再登录", AdminUserInfo.from(saved));
         } catch (Exception e) {
             log.error("管理员注册失败: {}", e.getMessage(), e);
-            return ApiResponse.error("注册失败: " + e.getMessage());
+            return ApiResponse.error("注册失败，请检查账号名及手机号是否已使用");
         }
     }
 
     // ==================== 登录 ====================
 
     /**
-     * 管理员登录（图形验证码已在前端校验）
+     * 管理员登录（账号名和密码）
      * POST /admin/account/login
      */
     @PostMapping("/login")
     public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         try {
-            AdminUser admin = adminUserRepository.findByPhone(request.getPhone())
+            AdminUser admin = adminUserRepository.findByUsername(request.getUsername())
                     .orElse(null);
 
-            if (admin == null) {
-                return ApiResponse.error("账号不存在，请先申请注册");
+            if (admin == null || admin.getPasswordHash() == null || request.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72 || !passwords.matches(request.getPassword(), admin.getPasswordHash())) {
+                return ApiResponse.error("账号名或密码错误");
             }
 
             if (admin.getStatus() == AdminUser.Status.PENDING) {
@@ -235,6 +260,7 @@ public class AdminAccountController {
             requireSuperAdmin(request);
             AdminUser admin = adminUserRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("管理员不存在"));
+            if (id.equals(getAdminId(request))) return ApiResponse.error("不能禁用自己的账号");
             admin.setStatus(AdminUser.Status.DISABLED);
             admin.setRemark(remark);
             adminUserRepository.save(admin);
@@ -244,6 +270,18 @@ public class AdminAccountController {
             log.error("拒绝失败: {}", e.getMessage(), e);
             return ApiResponse.error(e.getMessage());
         }
+    }
+
+    @PutMapping("/{id}/role")
+    public ApiResponse<AdminUserInfo> changeRole(@PathVariable Long id, @RequestParam AdminUser.Role role,
+                                                 HttpServletRequest request) {
+        requireSuperAdmin(request);
+        if (id.equals(getAdminId(request)) || role == AdminUser.Role.READONLY) {
+            return ApiResponse.error("无法分配此角色或修改自己的角色");
+        }
+        AdminUser admin = adminUserRepository.findById(id).orElseThrow();
+        admin.setRole(role);
+        return ApiResponse.success(AdminUserInfo.from(adminUserRepository.save(admin)));
     }
 
     // ==================== 工具方法 ====================

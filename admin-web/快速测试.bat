@@ -33,11 +33,7 @@ echo [3/4] 启动开发服务器...
 echo 🚀 前端将运行在 http://localhost:5173
 echo.
 echo ⚠️  请确保后端已启动（端口 8086）
-echo ⚠️  请确保已执行 database/add_admin_user.sql
-echo.
-echo 📝 测试账号：
-echo    手机号: 13800138000
-echo    验证码: 123456
+echo 请使用已启用的管理员账号名和密码，首次设密见 README_LOGIN.md
 echo.
 echo [4/4] 正在启动...
 echo.

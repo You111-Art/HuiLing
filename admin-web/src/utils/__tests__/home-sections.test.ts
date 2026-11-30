@@ -3,11 +3,11 @@ import { defaultSectionOrder, homeSectionTitles, managementGroups, resolveSectio
 
 describe('home section order', () => {
   it('separates 快捷服务 from 便民导航 and places the ad slot directly above 便民导航', () => {
-    expect(defaultSectionOrder).toEqual(['search', 'carousel', 'modules', 'ads', 'quick', 'life', 'policy', 'news'])
+    expect(defaultSectionOrder).toEqual(['search', 'carousel', 'modules', 'ads', 'quick', 'policy', 'news'])
     expect(defaultSectionOrder.indexOf('modules')).toBeLessThan(defaultSectionOrder.indexOf('ads'))
     expect(defaultSectionOrder.indexOf('ads')).toBe(defaultSectionOrder.indexOf('quick') - 1)
     expect(defaultSectionOrder.map(section => homeSectionTitles[section]).join('、'))
-      .toBe('顶部搜索栏、轮播图、快捷服务、广告位、便民导航、生活信息、政策速递、今日安定')
+      .toBe('顶部搜索栏、轮播图、快捷服务、广告位、便民导航、政策速递、今日安定')
   })
 
   it('manages 便民导航 in its own group and keeps 其他服务 inside it', () => {
@@ -15,17 +15,17 @@ describe('home section order', () => {
     expect(managementGroups.ads).toEqual(['首页广告位'])
     expect(managementGroups.quick).toEqual(['快捷服务', '其他功能'])
     expect(defaultSectionOrder.flatMap(section => managementGroups[section])).toEqual([
-      '核心模块', '首页广告位', '快捷服务', '其他功能', '生活信息', '政策速递', '今日安定'
+      '核心模块', '首页广告位', '快捷服务', '其他功能', '政策速递', '今日安定'
     ])
   })
 
   it('accepts a complete backend order and falls back for legacy or invalid orders', () => {
-    const reordered = ['search', 'carousel', 'modules', 'ads', 'quick', 'life', 'news', 'policy']
+    const reordered = ['search', 'carousel', 'modules', 'ads', 'quick', 'news', 'policy']
     expect(resolveSectionOrder(reordered)).toEqual(reordered)
     expect(resolveSectionOrder(['search', 'carousel', 'modules', 'ads', 'life', 'policy', 'news'])).toEqual(defaultSectionOrder)
     expect(resolveSectionOrder(['search', 'carousel', 'ads', 'quick'])).toEqual(defaultSectionOrder)
-    expect(resolveSectionOrder(['carousel', 'search', 'modules', 'ads', 'quick', 'life', 'policy', 'news'])).toEqual(defaultSectionOrder)
-    expect(resolveSectionOrder(['search', 'carousel', 'modules', 'ads', 'quick', 'life', 'policy', 'unknown'])).toEqual(defaultSectionOrder)
+    expect(resolveSectionOrder(['carousel', 'search', 'modules', 'ads', 'quick', 'policy', 'news'])).toEqual(defaultSectionOrder)
+    expect(resolveSectionOrder(['search', 'carousel', 'modules', 'ads', 'quick', 'policy', 'unknown'])).toEqual(defaultSectionOrder)
     expect(resolveSectionOrder(undefined)).toEqual(defaultSectionOrder)
   })
 })

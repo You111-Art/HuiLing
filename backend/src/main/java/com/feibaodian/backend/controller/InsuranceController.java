@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.*;
 import javax.validation.Valid;
 
 @Slf4j
-@RestController
 @RequestMapping("/insurance")
 @RequiredArgsConstructor
 @Validated
