@@ -21,10 +21,13 @@
         </a-select>
         <a-button @click="resetQuery">重置</a-button>
       </div>
-      <a-button :loading="loading" @click="fetchList">
-        <template #icon><ReloadOutlined /></template>
-        刷新
-      </a-button>
+      <a-space>
+        <a-button @click="settingsOpen = true">我的页设置</a-button>
+        <a-button :loading="loading" @click="fetchList">
+          <template #icon><ReloadOutlined /></template>
+          刷新
+        </a-button>
+      </a-space>
     </div>
 
     <!-- 用户列表 -->
@@ -103,6 +106,7 @@
       </template>
     </a-table>
 
+    <ProfilePageSettings v-if="settingsOpen" @close="settingsOpen = false" />
     <!-- 详情弹窗 -->
     <a-modal
       v-model:open="detailVisible"
@@ -171,6 +175,7 @@ import { reactive, ref, onMounted } from 'vue'
 import { ReloadOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { userApi, type UserInfo } from '@/api/user'
+import ProfilePageSettings from './ProfilePageSettings.vue'
 import { formatDateTime, buildImageUrl } from '@/utils/format'
 
 const loading = ref(false)
@@ -190,6 +195,7 @@ const pagination = reactive({
 })
 
 const detailVisible = ref(false)
+const settingsOpen = ref(false)
 const current = ref<UserInfo | null>(null)
 
 const columns = [

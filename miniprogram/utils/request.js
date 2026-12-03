@@ -1,5 +1,6 @@
 // request.js - HTTP请求工具
 const config = require('./config.js')
+const { currentPage, handleUnauthorized } = require('./service-login')
 
 class HttpRequest {
   constructor() {
@@ -48,7 +49,7 @@ class HttpRequest {
   }
 
   // 响应拦截器
-  interceptResponse(response, resolve, reject) {
+  interceptResponse(response, resolve, reject, silentHttpStatuses) {
     if (this.debug) {
       console.log('响应状态:', response.statusCode)
     }
@@ -75,7 +76,7 @@ class HttpRequest {
       }
     } else {
       // 处理HTTP错误
-      this.handleHttpError(statusCode, reject)
+      this.handleHttpError(statusCode, reject, silentHttpStatuses)
     }
   }
 
@@ -83,29 +84,7 @@ class HttpRequest {
   handleBusinessError(data, reject) {
     const errorMsg = data.error || data.message || config.errorCodes[data.code] || '请求失败'
     
-    // 特殊错误处理
-    if (data.code === 401) {
-      // Token过期，清除本地存储并跳转登录
-      this.clearAuthData()
-      
-      // 显示提示并跳转到登录页面
-      wx.showModal({
-        title: '登录已过期',
-        content: '您的登录已过期，请重新登录',
-        showCancel: false,
-        success: () => {
-          wx.navigateTo({
-            url: '/pages/index/index?redirect=true'
-          })
-        }
-      })
-    } else {
-      // 非登录过期错误才显示Toast
-      wx.showToast({
-        title: errorMsg,
-        icon: 'none'
-      })
-    }
+    wx.showToast({ title: errorMsg, icon: 'none' })
 
     reject({
       code: data.code,
@@ -115,13 +94,15 @@ class HttpRequest {
   }
 
   // 处理HTTP错误
-  handleHttpError(statusCode, reject) {
+  handleHttpError(statusCode, reject, silentHttpStatuses = []) {
     const errorMsg = config.errorCodes[statusCode] || `网络错误 (${statusCode})`
     
-    wx.showToast({
-      title: errorMsg,
-      icon: 'none'
-    })
+    if (!silentHttpStatuses.includes(statusCode)) {
+      wx.showToast({
+        title: errorMsg,
+        icon: 'none'
+      })
+    }
 
     reject({
       code: statusCode,
@@ -129,27 +110,23 @@ class HttpRequest {
     })
   }
 
-  // 清除认证数据
-  clearAuthData() {
-    wx.removeStorageSync('token')
-    wx.removeStorageSync('userInfo')
-    
-    const app = getApp()
-    if (app) {
-      app.globalData.userInfo = null
-    }
-  }
-
   // 通用请求方法
-  request(options) {
+  request(options, { silentHttpStatuses, onUnauthorized } = {}) {
     return new Promise((resolve, reject) => {
       // 请求拦截
       const requestOptions = this.interceptRequest(options)
+      const page = currentPage()
+      const token = wx.getStorageSync('token')
 
       wx.request({
         ...requestOptions,
         success: (response) => {
-          this.interceptResponse(response, resolve, reject)
+          if (response.data?.code === 401 || (response.statusCode === 401 && (token || onUnauthorized))) {
+            handleUnauthorized(token, page, onUnauthorized)
+            reject({ code: 401, message: '请重新登录' })
+            return
+          }
+          this.interceptResponse(response, resolve, reject, silentHttpStatuses)
         },
         fail: (error) => {
           console.error('请求失败:', error)
@@ -165,7 +142,7 @@ class HttpRequest {
   }
 
   // GET请求
-  get(url, params = {}) {
+  get(url, params = {}, options) {
     const queryString = Object.keys(params)
       .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`)
       .join('&')
@@ -175,16 +152,16 @@ class HttpRequest {
     return this.request({
       url: fullUrl,
       method: 'GET'
-    })
+    }, options)
   }
 
   // POST请求
-  post(url, data = {}) {
+  post(url, data = {}, options) {
     return this.request({
       url,
       method: 'POST',
       data
-    })
+    }, options)
   }
 
   // PUT请求
@@ -207,6 +184,7 @@ class HttpRequest {
   // 文件上传
   uploadFile(url, filePath, name = 'file', formData = {}) {
     return new Promise((resolve, reject) => {
+      const page = currentPage()
       const token = wx.getStorageSync('token')
       const header = {}
       
@@ -222,6 +200,11 @@ class HttpRequest {
         header,
         success: (response) => {
           try {
+            if (response.statusCode === 401) {
+              handleUnauthorized(token, page)
+              reject({ code: 401, message: '请重新登录' })
+              return
+            }
             if (response.statusCode >= 400) {
               let errorData = {}
               try {
@@ -241,7 +224,10 @@ class HttpRequest {
             }
             
             const data = JSON.parse(response.data)
-            if (data.code === 200 || data.success === true) {
+            if (data.code === 401) {
+              handleUnauthorized(token, page)
+              reject({ code: 401, message: '请重新登录' })
+            } else if (data.code === 200 || data.success === true) {
               resolve(data.data || data)
             } else {
               this.handleBusinessError(data, reject)

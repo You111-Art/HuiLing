@@ -55,6 +55,7 @@ const venueBookingService = {
       queryParts.push(`size=${params.size || 10}`)
       const queryString = queryParts.join('&')
       const response = await http.get(`/venue-booking/bookings?${queryString}`)
+      
       return response
     } catch (error) {
       console.error('获取预约记录失败:', error)

@@ -84,7 +84,7 @@
         layout="vertical"
       >
         <a-form-item label="标题" name="title">
-          <a-input v-model:value="editForm.title" placeholder="请输入标题" />
+          <a-input v-model:value="editForm.title" placeholder="选填，可留空" :maxlength="100" />
         </a-form-item>
 
         <a-form-item label="图片" name="image">
@@ -148,7 +148,6 @@ const editForm = reactive<Partial<HomeBanner>>({
 })
 
 const rules: Record<string, Rule[]> = {
-  title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
   image: [{ required: true, message: '请上传图片', trigger: 'change' }],
   status: [{ required: true, message: '请选择状态' }]
 }
@@ -209,7 +208,7 @@ async function submit() {
   submitting.value = true
   try {
     const payload: Partial<HomeBanner> = {
-      title: editForm.title,
+      title: editForm.title?.trim() || '',
       image: editForm.image,
       linkUrl: editForm.linkUrl,
       sortOrder: editForm.sortOrder,

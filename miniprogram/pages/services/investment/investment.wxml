@@ -1,8 +1,11 @@
 <view class="page">
-  <view class="hero"><view class="title">招商服务</view><text>投资兴业 · 政策咨询 · 人才汇聚</text></view>
+  <view class="hero">
+    <image wx:if="{{bannerImage}}" class="hero-image" src="{{bannerImage}}" mode="aspectFill" data-path="bannerImage" data-src="{{bannerImage}}" data-hide-on-error="{{true}}" binderror="onImageError" />
+    <text class="hero-text">投资兴业 · 政策咨询 · 人才汇聚</text>
+  </view>
   <view class="tabs"><view wx:for="{{categories}}" wx:key="*this" class="tab {{category === item ? 'active' : ''}}" data-category="{{item}}" bindtap="select">{{item}}</view></view>
   <view wx:if="{{category !== '在线咨询'}}" class="search"><input placeholder="搜索政策、事项或信息" value="{{keyword}}" data-field="keyword" bindinput="input" bindconfirm="load"/><button size="mini" bindtap="load">查询</button></view>
-  <view wx:else class="card"><textarea maxlength="2000" placeholder="请输入投资咨询问题（最多2000字）" value="{{content}}" data-field="content" bindinput="input"/><button type="primary" loading="{{saving}}" disabled="{{saving}}" bindtap="submit">提交咨询</button><view class="muted">登录后可查看自己的咨询及回复</view></view>
+  <view wx:else class="card"><textarea maxlength="2000" placeholder="请输入投资咨询问题（最多2000字）" value="{{content}}" data-field="content" bindinput="input"/><button type="primary" loading="{{saving}}" disabled="{{saving}}" bindtap="submit">提交咨询</button></view>
   <view wx:if="{{loading}}" class="empty">加载中…</view>
   <view wx:elif="{{error}}" class="empty" bindtap="load">{{error}} · 点击重试</view>
   <view wx:elif="{{!rows.length}}" class="empty">暂无{{category === '在线咨询' ? '咨询记录' : '已发布信息'}}</view>
@@ -16,7 +19,7 @@
   </view>
   <view wx:if="{{selected}}" class="overlay" catchtouchmove="preventMove">
     <view class="detail detail--{{selected.theme}}">
-      <view class="detail-toolbar"><text class="detail-category">{{selected.category}}</text><button class="detail-close" aria-label="关闭详情" bindtap="close">关闭 ×</button></view>
+      <view class="detail-toolbar"><text class="detail-category">{{selected.category}}</text><button class="detail-close" aria-label="关闭详情" bindtap="close">×</button></view>
       <scroll-view scroll-y class="detail-scroll">
         <view class="detail-header">
           <view class="detail-title">{{selected.title}}</view>
@@ -28,6 +31,7 @@
             <view class="section-heading"><view class="section-marker"></view>{{item.heading}}</view>
             <text selectable class="section-body">{{item.body}}</text>
           </view>
+          <article-supplement wx:if="{{selected.supplement.length}}" blocks="{{selected.supplement}}" />
           <view wx:if="{{selected.links.length}}" class="detail-links">
             <view wx:for="{{selected.links}}" wx:key="url" class="source-entry">
               <view class="source-entry-text"><view class="source-label">{{item.label}}</view><text class="source-host">{{item.host}}</text></view>
@@ -40,3 +44,4 @@
     </view>
   </view>
 </view>
+<phone-login wx:if="{{showLogin}}" bind:success="onLoginSuccess" bind:cancel="hideLoginModal" />

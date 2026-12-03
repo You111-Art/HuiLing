@@ -1,5 +1,6 @@
 // http.js - HTTP请求工具
 const config = require('./config')
+const { currentPage, handleUnauthorized } = require('./service-login')
 
 class HttpUtil {
   
@@ -10,6 +11,7 @@ class HttpUtil {
     return new Promise((resolve, reject) => {
       // 获取token
       const token = wx.getStorageSync('token')
+      const page = currentPage()
       
       // 设置请求头
       const header = {
@@ -40,18 +42,7 @@ class HttpUtil {
             // 成功响应
             resolve(res.data)
           } else if (res.statusCode === 401) {
-            // 未授权，清除token并跳转登录
-            wx.removeStorageSync('token')
-            wx.removeStorageSync('userInfo')
-            wx.showToast({
-              title: '登录已过期，请重新登录',
-              icon: 'none'
-            })
-            setTimeout(() => {
-              wx.navigateTo({
-                url: '/pages/profile/profile'
-              })
-            }, 1500)
+            handleUnauthorized(token, page)
             reject(new Error('登录已过期'))
           } else {
             // 其他错误

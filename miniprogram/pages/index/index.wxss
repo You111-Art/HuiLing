@@ -71,12 +71,6 @@
   height: 80vw;
 }
 .banner-image { display: block; width: 100%; height: 100%; }
-.banner-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(8, 28, 31, .32), transparent 48%, rgba(7, 29, 31, .76));
-  pointer-events: none;
-}
 .banner-caption {
   position: absolute;
   left: 36rpx;
@@ -87,6 +81,7 @@
   justify-content: space-between;
   gap: 24rpx;
   color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
   pointer-events: none;
 }
 .banner-title {
@@ -119,6 +114,14 @@
   color: #000;
 }
 .search-results-title { font: 600 35rpx/1.35 var(--display-font); }
+.policy-banner { position: relative; overflow: hidden; height: 156rpx; border-radius: 16rpx; background: var(--pine); }
+.policy-cover { display: block; width: 100%; height: 100%; }
+.policy-banner-arrow { position: absolute; right: 26rpx; top: 50%; transform: translateY(-50%); color: #fff; font-size: 34rpx; font-weight: 600; text-shadow: 0 1rpx 4rpx rgba(0, 0, 0, .8); }
+.policy-swiper { height: 228rpx; }
+.policy-row { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; height: 76rpx; box-sizing: border-box; border-bottom: 1rpx solid var(--rule); }
+.policy-swiper .policy-row { height: 100%; }
+.policy-title { font-size: 26rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.policy-date { flex: none; color: var(--muted); font-size: 22rpx; }
 .subheading { margin: 22rpx 0 12rpx; font-size: 26rpx; font-weight: 600; }
 .life-grid, .core-grid, .quick-grid { display: grid; gap: 12rpx; }
 /* 快捷服务与便民导航分成两个区块，便民导航排在广告位之后 */
@@ -136,8 +139,10 @@
   min-width: 0;
   box-sizing: border-box;
 }
-.entry:active, .article:active, .ad-entry:active { opacity: .65; }
-.entry-icon { flex: none; width: 43rpx; height: 43rpx; }
+.entry:active, .ad-entry:active { opacity: .65; }
+.entry-icon-wrap { position: relative; display: flex; flex: none; }
+.entry-icon { width: 43rpx; height: 43rpx; }
+.entry-icon-spacer { visibility: hidden; }
 .entry-copy { min-width: 0; }
 .entry-name, .entry-desc { display: block; overflow-wrap: anywhere; }
 .entry-name { font-size: 26rpx; font-weight: 600; line-height: 1.35; }
@@ -146,18 +151,25 @@
 .life-entry { justify-content: center; flex-wrap: wrap; min-height: 72rpx; padding: 10rpx 4rpx; background: #edf4f0; border-radius: 14rpx; }
 .life-entry .entry-icon { width: 35rpx; height: 35rpx; }
 .life-entry .entry-name, .quick-entry .entry-name { font-size: 24rpx; }
-.core-entry { flex-direction: column; align-items: flex-start; min-height: 148rpx; padding: 15rpx 12rpx; border-radius: 16rpx; background: #edf4f2; }
-.core-entry:nth-child(n+4) { background: #f7f4e9; }
+.core-background, .core-background-tint { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+.core-background-tint {
+  background: linear-gradient(45deg, #e0eff0 0%, rgba(224, 239, 240, .92) 40%, rgba(224, 239, 240, 0) 90%);
+}
+.core-entry:nth-child(even) .core-background-tint {
+  background: linear-gradient(45deg, #f6e9dc 0%, rgba(246, 233, 220, .92) 40%, rgba(246, 233, 220, 0) 90%);
+}
+.core-entry .entry-copy { position: relative; align-self: stretch; margin-top: auto; }
+.core-entry .entry-name { transform: translateY(calc(-4rpx - 2px)); }
+.core-entry { overflow: hidden; flex-direction: column; align-items: flex-start; min-height: 148rpx; padding: 15rpx 12rpx 8rpx 10rpx; border-radius: 16rpx; background: #b6d4d7; }
+.core-entry:nth-child(even) { background: #e2c5a9; }
 .core-entry .entry-icon { width: 45rpx; height: 45rpx; }
 .quick-entry { flex-direction: column; justify-content: flex-start; text-align: center; padding: 9rpx 3rpx; }
 .quick-entry .entry-desc { font-size: 20rpx; }
 .quick-entry .entry-icon { padding: 9rpx; border-radius: 18rpx; background: #eef3f1; }
-.line-entry, .article { border-top: 1rpx solid var(--rule); min-height: 74rpx; padding: 12rpx 0; }
+.line-entry { border-top: 1rpx solid var(--rule); min-height: 74rpx; padding: 12rpx 0; }
 .life-grid .line-entry { grid-column: 1 / -1; }
 .line-entry { gap: 16rpx; }
-.line-entry .entry-copy, .article-title { flex: 1; min-width: 0; }
-.article { display: flex; align-items: center; gap: 14rpx; box-sizing: border-box; font-size: 26rpx; }
-.article-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.line-entry .entry-copy { flex: 1; min-width: 0; }
 .chevron { flex: none; color: var(--muted); font-size: 32rpx; }
 
 .ad-entry {
@@ -186,7 +198,10 @@
 }
 .ad-caption text:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ad-caption text:last-child { flex-shrink: 0; }
-.news-section { margin-bottom: 32rpx; }
+.mini-badge { position: absolute; right: 6rpx; bottom: 6rpx; width: 26rpx; height: 26rpx; pointer-events: none; }
+.core-entry .mini-badge, .ad-entry .mini-badge { top: 6rpx; bottom: auto; }
+.entry-icon-wrap .mini-badge { right: 0; bottom: 0; }
+.line-entry.has-mini-badge { padding-right: 40rpx; }
 .section-state, .retry-button { padding: 14rpx 0; color: var(--muted); font-size: 24rpx; }
 .retry-button { margin-top: 12rpx; color: #825419; }
 

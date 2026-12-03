@@ -77,6 +77,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "/home/**",
                         "/news",
                         "/news/**",
+                        "/profile/page-settings",
                         "/test/**",
                         "/children-assistance/**",
                         "/town-culture/**",

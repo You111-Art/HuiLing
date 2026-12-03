@@ -25,6 +25,8 @@ public class NewsService {
     private static final java.util.List<String> BUSINESS_POLICIES = java.util.List.of(
             "安定区出台支持中小企业发展十条措施", "安定区设立小微企业创业基金",
             "安定区马铃薯产业数字化发展规划发布");
+    private static final java.util.List<String> POLICY_TITLES = java.util.stream.Stream.concat(
+            RESIDENT_POLICIES.stream(), BUSINESS_POLICIES.stream()).toList();
 
     public Page<News> getPolicies(String category, String keyword, Pageable pageable) {
         return getPolicies(category, keyword, null, true, pageable);
@@ -35,8 +37,7 @@ public class NewsService {
         java.util.List<String> titles = switch (category) {
             case "惠民政策" -> RESIDENT_POLICIES;
             case "惠企政策" -> BUSINESS_POLICIES;
-            case "政策公告", "政策速递" -> java.util.stream.Stream.concat(
-                    RESIDENT_POLICIES.stream(), BUSINESS_POLICIES.stream()).toList();
+            case "政策公告", "政策速递" -> POLICY_TITLES;
             default -> throw new IllegalArgumentException("未知政策分类");
         };
         return newsRepository.findPolicies(category, titles, keyword.trim(), publicOnly, status, pageable);
@@ -46,7 +47,7 @@ public class NewsService {
      * 获取所有已发布新闻的分类列表（去重）
      */
     public java.util.List<String> getCategories() {
-        return newsRepository.findDistinctCategories();
+        return newsRepository.findDistinctCategories(POLICY_TITLES);
     }
 
     /**
@@ -57,7 +58,11 @@ public class NewsService {
                              News.NewsStatus status,
                              Boolean important,
                              Pageable pageable) {
-        return newsRepository.searchNews(keyword, category, status, important, pageable);
+        return newsRepository.searchNews(keyword, POLICY_TITLES, category, status, important, pageable);
+    }
+
+    public Page<News> getAdminNews(String keyword, String category, String status, Pageable pageable) {
+        return newsRepository.adminSearch(keyword, POLICY_TITLES, category, status, pageable);
     }
     
     /**

@@ -1,9 +1,14 @@
 -- 部署招商服务前执行，可重复执行。
+CREATE TABLE IF NOT EXISTS investment_page_settings (
+ id BIGINT PRIMARY KEY,
+ banner_image VARCHAR(500) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS investment_articles (
  id BIGINT PRIMARY KEY AUTO_INCREMENT,
  category VARCHAR(30) NOT NULL,
  title VARCHAR(200) NOT NULL,
  content LONGTEXT NOT NULL,
+ supplement LONGTEXT NULL,
  source VARCHAR(200) NOT NULL,
  publish_date DATE NULL,
  original_url VARCHAR(2000) NULL,

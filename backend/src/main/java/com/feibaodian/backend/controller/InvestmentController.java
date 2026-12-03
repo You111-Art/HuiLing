@@ -2,6 +2,7 @@ package com.feibaodian.backend.controller;
 
 import com.feibaodian.backend.dto.ApiResponse;
 import com.feibaodian.backend.entity.AdminUser;
+import com.feibaodian.backend.entity.SupplementBlock;
 import com.feibaodian.backend.repository.AdminUserRepository;
 import com.feibaodian.backend.util.JwtUtil;
 import lombok.Data;
@@ -14,10 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.validation.Valid;
 import javax.validation.constraints.*;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
 public class InvestmentController {
+    private static final SupplementBlock.JsonColumn SUPPLEMENT = new SupplementBlock.JsonColumn();
     private final JdbcTemplate jdbc;
     private final JwtUtil jwt;
     private final AdminUserRepository admins;
@@ -27,6 +31,7 @@ public class InvestmentController {
         @NotBlank @Pattern(regexp = "招商政策|涉企事项|营商环境|人才招商") private String category;
         @NotBlank @Size(max = 200) private String title;
         @NotBlank @Size(max = 20000) private String content;
+        private List<@NotNull SupplementBlock> supplement;
         @NotBlank @Size(max = 200) private String source;
         private LocalDate publishDate;
         @Size(max = 2000) @Pattern(regexp = "^$|https?://[^\\s]+") private String originalUrl;
@@ -57,9 +62,34 @@ public class InvestmentController {
     private ApiResponse<?> changed(int count) {
         return count == 1 ? ApiResponse.success("操作成功") : ApiResponse.error("记录已变化或不存在，请刷新后重试");
     }
+    public record PageSettings(@NotNull @Size(max = 500) String bannerImage) {}
+
+    @GetMapping("/home/investment/page-settings")
+    public ApiResponse<PageSettings> getPageSettings() {
+        String banner = jdbc.queryForList("SELECT banner_image FROM investment_page_settings WHERE id=1", String.class)
+                .stream().findFirst().orElse("");
+        return ApiResponse.success(new PageSettings(banner));
+    }
+
+    @PutMapping("/admin/investment/page-settings")
+    public ApiResponse<Void> savePageSettings(@RequestHeader("Authorization") String token,
+            @RequestAttribute("userId") Long userId, @Valid @RequestBody PageSettings settings) {
+        authorize(token, userId, true);
+        jdbc.update("INSERT INTO investment_page_settings (id,banner_image) VALUES (1,?) " +
+                "ON DUPLICATE KEY UPDATE banner_image=VALUES(banner_image)", settings.bannerImage().trim());
+        return ApiResponse.success("已保存", null);
+    }
+
     @GetMapping("/home/investment")
     public ApiResponse<?> published(@RequestParam(defaultValue = "") String keyword, @RequestParam(defaultValue = "招商政策") String category) {
-        return ApiResponse.success(jdbc.queryForList("SELECT id,category,title,content,source,updated,publish_date AS publishDate,original_url AS originalUrl FROM investment_articles WHERE status='PUBLISHED' AND category=? AND (title LIKE ? OR content LIKE ?) ORDER BY updated DESC,id DESC", category, "%" + keyword + "%", "%" + keyword + "%"));
+        return ApiResponse.success(articleRows("SELECT id,category,title,content,supplement,source,updated,publish_date AS publishDate,original_url AS originalUrl FROM investment_articles WHERE status='PUBLISHED' AND category=? AND (title LIKE ? OR content LIKE ?) ORDER BY updated DESC,id DESC", category, "%" + keyword + "%", "%" + keyword + "%"));
+    }
+    private List<Map<String, Object>> articleRows(String sql, Object... params) {
+        List<Map<String, Object>> rows = jdbc.queryForList(sql, params);
+        for (Map<String, Object> row : rows) {
+            row.put("supplement", SUPPLEMENT.convertToEntityAttribute((String) row.get("supplement")));
+        }
+        return rows;
     }
     @GetMapping("/investment/consultations")
     public ApiResponse<?> mine(@RequestAttribute("userId") Long userId) {
@@ -73,12 +103,12 @@ public class InvestmentController {
     @GetMapping("/admin/investment/articles")
     public ApiResponse<?> articles(@RequestHeader("Authorization") String token, @RequestAttribute("userId") Long userId) {
         authorize(token, userId, false);
-        return ApiResponse.success(jdbc.queryForList("SELECT *,publish_date AS publishDate,original_url AS originalUrl FROM investment_articles ORDER BY id DESC"));
+        return ApiResponse.success(articleRows("SELECT *,publish_date AS publishDate,original_url AS originalUrl FROM investment_articles ORDER BY id DESC"));
     }
     @PostMapping("/admin/investment/articles")
     public ApiResponse<?> create(@RequestHeader("Authorization") String token, @RequestAttribute("userId") Long userId, @Valid @RequestBody Article a) {
         authorize(token, userId, true);
-        jdbc.update("INSERT INTO investment_articles(category,title,content,source,created_by,publish_date,original_url) VALUES (?,?,?,?,?,?,?)", a.category,a.title.trim(),a.content.trim(),a.source.trim(),userId,a.publishDate,a.originalUrl);
+        jdbc.update("INSERT INTO investment_articles(category,title,content,source,created_by,publish_date,original_url,supplement) VALUES (?,?,?,?,?,?,?,?)", a.category,a.title.trim(),a.content.trim(),a.source.trim(),userId,a.publishDate,a.originalUrl,SUPPLEMENT.convertToDatabaseColumn(a.supplement));
         return ApiResponse.success("已提交审核");
     }
     @PutMapping("/admin/investment/articles/{id}")
@@ -86,7 +116,7 @@ public class InvestmentController {
         AdminUser editor = authorize(token, userId, true);
         String reviewUpdate = editor.getRole() == AdminUser.Role.SUPER_ADMIN
             ? "" : "status='PENDING',reason=NULL,reviewed_by=NULL,";
-        return changed(jdbc.update("UPDATE investment_articles SET category=?,title=?,content=?,source=?,publish_date=?,original_url=?," + reviewUpdate + "version=version+1 WHERE id=? AND version=?", a.category,a.title.trim(),a.content.trim(),a.source.trim(),a.publishDate,a.originalUrl,id,version));
+        return changed(jdbc.update("UPDATE investment_articles SET category=?,title=?,content=?,source=?,publish_date=?,original_url=?,supplement=COALESCE(?,supplement)," + reviewUpdate + "version=version+1 WHERE id=? AND version=?", a.category,a.title.trim(),a.content.trim(),a.source.trim(),a.publishDate,a.originalUrl,SUPPLEMENT.convertToDatabaseColumn(a.supplement),id,version));
     }
     @PostMapping("/admin/investment/articles/{id}/review")
     public ApiResponse<?> review(@PathVariable Long id, @RequestHeader("Authorization") String token, @RequestAttribute("userId") Long userId, @Valid @RequestBody Review r) {

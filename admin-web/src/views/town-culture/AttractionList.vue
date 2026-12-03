@@ -376,6 +376,7 @@ async function fetchList() {
   }
 }
 
+
 async function fetchTowns() {
   try {
     towns.value = await townCultureApi.townAll()

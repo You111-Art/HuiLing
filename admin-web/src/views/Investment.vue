@@ -5,6 +5,7 @@
       <a-input v-model:value="keyword" placeholder="搜索标题、内容" allow-clear />
       <a-select v-model:value="status" style="width:140px" :options="statusOptions" />
       <a-button @click="load">刷新</a-button>
+      <a-button :loading="loadingBanner" @click="editBanner">横幅背景图</a-button>
       <a-button v-if="mode === '信息发布'" type="primary" @click="edit()">新建信息</a-button>
     </a-space>
     <a-table style="margin-top:20px" row-key="id" :data-source="filtered" :columns="columns" :loading="loading" :scroll="{x:1000}">
@@ -20,7 +21,19 @@
         </a-space>
       </template>
     </a-table>
-    <a-modal v-model:open="open" :title="mode === '投资者咨询' ? '咨询回复' : draft.id ? '信息编辑' : '新建信息（保存后待审核）'" :confirm-loading="saving" @ok="save" width="720px">
+    <a-modal v-model:open="bannerOpen" title="招商服务横幅背景图" ok-text="保存"
+             :confirm-loading="savingBanner" :ok-button-props="{ disabled: uploadingBanner }"
+             :closable="!uploadingBanner && !savingBanner" :mask-closable="false"
+             :keyboard="!uploadingBanner && !savingBanner" :cancel-button-props="{ disabled: uploadingBanner || savingBanner }"
+             @ok="saveBanner">
+      <a-form layout="vertical">
+        <a-form-item label="背景图" extra="建议使用宽高比约 4:1 的横图。清空并保存可恢复深蓝色背景。">
+          <ImageUploader v-if="bannerOpen" v-model="banner" category="investment" alt="招商服务横幅背景图"
+                         show-dimensions @uploading="uploadingBanner = $event" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
+    <a-modal v-model:open="open" :title="mode === '投资者咨询' ? '咨询回复' : draft.id ? '信息编辑' : '新建信息（保存后待审核）'" :confirm-loading="saving" :ok-button-props="{ disabled: uploadingSupplement }" @ok="save" width="720px">
       <a-form layout="vertical">
         <template v-if="mode === '信息发布'">
           <a-form-item label="分类" required><a-select v-model:value="draft.category" :options="categories.map(value => ({value}))" /></a-form-item>
@@ -28,6 +41,8 @@
           <a-form-item label="信息来源 / 承办部门" required><a-input v-model:value="draft.source" :maxlength="200" /></a-form-item>
           <a-form-item label="发布日期"><a-date-picker v-model:value="draft.publishDate" value-format="YYYY-MM-DD" format="YYYY-MM-DD" placeholder="选择原文发布日期" style="width:100%" /></a-form-item>
           <a-form-item label="正文" required><a-textarea v-model:value="draft.content" :rows="10" :maxlength="20000" placeholder="可分段填写事项介绍、申请材料、办理流程、人才待遇等内容" /></a-form-item>
+          <ArticleSupplement v-if="open" category="investment" :initial="draft.supplement"
+                             @change="draft.supplement = $event" @uploading="uploadingSupplement = $event" />
           <a-form-item label="原文链接"><a-input v-model:value="draft.originalUrl" :maxlength="2000" placeholder="https://，填写原文或官方服务入口" allow-clear /></a-form-item>
           <p v-if="draft.reason">审核意见 {{draft.reason}}</p>
         </template>
@@ -43,6 +58,9 @@ import { useRoute } from 'vue-router'
 import { useTodoStore } from '@/store/todos'
 import { message } from 'ant-design-vue'
 import { request } from '@/api/request'
+import ArticleSupplement from '@/components/ArticleSupplement.vue'
+import ImageUploader from '@/components/ImageUploader.vue'
+import type { SupplementBlock } from '@/api/news'
 import { splitArticleContent, articleRequest } from '@/utils/investment-content'
 
 interface Row {
@@ -50,6 +68,7 @@ interface Row {
   category: string
   title: string
   content: string
+  supplement?: SupplementBlock[]
   source: string
   status: string
   reason: string
@@ -68,6 +87,32 @@ const status = ref(route.query.status === 'PENDING' ? 'PENDING' : '')
 const rows = ref<Row[]>([])
 const loading = ref(false)
 const saving = ref(false)
+const uploadingSupplement = ref(false)
+const bannerOpen = ref(false)
+const banner = ref('')
+const loadingBanner = ref(false)
+const uploadingBanner = ref(false)
+const savingBanner = ref(false)
+
+async function editBanner() {
+  if (loadingBanner.value) return
+  loadingBanner.value = true
+  try {
+    const settings = await request<{ bannerImage: string }>({ url: '/home/investment/page-settings' })
+    banner.value = settings.bannerImage
+    bannerOpen.value = true
+  } finally { loadingBanner.value = false }
+}
+
+async function saveBanner() {
+  if (uploadingBanner.value || savingBanner.value) return
+  savingBanner.value = true
+  try {
+    await request({ url: '/admin/investment/page-settings', method: 'PUT', data: { bannerImage: banner.value } })
+    bannerOpen.value = false
+    message.success('横幅背景图已保存')
+  } finally { savingBanner.value = false }
+}
 const open = ref(false)
 const reviewOpen = ref(false)
 const reason = ref('')
@@ -105,12 +150,13 @@ function changeMode() {
   load()
 }
 function edit(row?: Row) {
+  uploadingSupplement.value = false
   draft.value = row ? { ...row } : blank()
   if (row && mode.value === '信息发布') Object.assign(draft.value, splitArticleContent(row))
   open.value = true
 }
 async function save() {
-  if (saving.value) return
+  if (saving.value || uploadingSupplement.value) return
   const article = mode.value === '信息发布'
   const valid = article ? [draft.value.title, draft.value.source, draft.value.content].every(value => value.trim()) : draft.value.reply?.trim()
   if (!valid) return message.warning('请填写必填内容')

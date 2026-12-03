@@ -1,11 +1,17 @@
 import { request } from './request'
 import type { PageResult } from './feedback'
 
+export interface SupplementBlock {
+  type: 'text' | 'image'
+  value: string
+}
+
 export interface News {
   id: number
   title: string
   summary?: string
   content?: string
+  supplement?: SupplementBlock[]
   image?: string
   category?: string
   author?: string
@@ -21,7 +27,24 @@ export interface News {
   [key: string]: unknown
 }
 
+export interface NewsPageCategory {
+  source: string
+  label: string
+}
+
+export interface NewsPageSettings {
+  automatic: boolean
+  categories: NewsPageCategory[]
+  bannerImage: string
+}
+
 export const newsApi = {
+  pageSettings() {
+    return request<NewsPageSettings>({ url: '/news/page-settings' })
+  },
+  savePageSettings(data: NewsPageSettings) {
+    return request<void>({ url: '/admin/news/page-settings', method: 'PUT', data })
+  },
   // ---------- 公开接口 ----------
   list(params: Record<string, unknown>) {
     return request<PageResult<News>>({ url: '/news', params })
@@ -48,18 +71,20 @@ export const newsApi = {
     return request<PageResult<News>>({ url: '/admin/policies', params })
   },
 
-  create(news: Partial<News>) {
+  create(news: Partial<News>, policy = false) {
     return request<News>({
       url: '/admin/news',
       method: 'POST',
+      params: policy ? { policy: true } : undefined,
       data: news
     })
   },
 
-  update(id: number, news: Partial<News>) {
+  update(id: number, news: Partial<News>, policy = false) {
     return request<News>({
       url: `/admin/news/${id}`,
       method: 'PUT',
+      params: policy ? { policy: true } : undefined,
       data: news
     })
   },

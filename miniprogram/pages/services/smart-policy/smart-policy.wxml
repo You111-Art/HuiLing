@@ -16,14 +16,14 @@
         <text class="category-description">{{item.description}}</text>
       </button>
     </view>
-    <button class="express-button {{activeCategory === '政策速递' ? 'express-active' : ''}}" data-category="政策速递" bindtap="onCategoryTap">
-      <text>政策速递</text><text class="express-description">查看全部分类的最新政策 ›</text>
-    </button>
-    <view class="section-heading"><text>{{activeCategory}}</text><text class="sort-label">按发布时间排序</text></view>
     <view class="policy-card" wx:for="{{policies}}" wx:key="id" bindtap="onPolicyTap" data-id="{{item.id}}" role="button">
-      <view class="policy-title"><text wx:if="{{item.important}}" class="important">重点</text>{{item.title}}</view>
-      <view wx:if="{{item.summary}}" class="summary">{{item.summary}}</view>
-      <view class="metadata"><text>{{item.source || item.category}}</text><text>{{item.date}}</text></view>
+      <view class="policy-text">
+        <view class="policy-title"><text wx:if="{{item.important}}" class="important">重点</text>{{item.title}}</view>
+        <view wx:if="{{item.summary}}" class="summary">{{item.summary}}</view>
+        <view class="metadata"><text>{{item.source || item.category}}</text><text>{{item.date}}</text></view>
+      </view>
+      <image wx:if="{{item.image}}" class="policy-image" src="{{item.image}}" mode="aspectFill" lazy-load
+             data-list="policies" data-index="{{index}}" data-src="{{item.image}}" data-hide-on-error="{{true}}" binderror="onImageError" />
     </view>
     <view class="state" wx:if="{{loading}}">正在加载政策…</view>
     <view class="state" wx:elif="{{error}}"><text>政策加载失败，请重试</text><button class="retry-button" bindtap="onRetry">重新加载</button></view>

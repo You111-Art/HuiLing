@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS investment_page_settings (
+ id BIGINT PRIMARY KEY,
+ banner_image VARCHAR(500) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -91,7 +91,7 @@ test('首页标题子集字体覆盖所有标题文字', () => {
   const glyphs = headingGlyphs()
   const wxml = source('pages/index/index.wxml')
   const titles = Array.from(wxml.matchAll(/<view class="panel-title">([^<]+)<\/view>/g), match => match[1])
-  assert.ok(titles.length >= 5, '应能读取到首页各区块标题')
+  assert.deepEqual(titles, ['快捷服务', '广告位', '便民导航', '政策速递'])
   for (const title of titles) {
     for (const char of title) {
       assert.ok(glyphs.has(char.codePointAt(0)),

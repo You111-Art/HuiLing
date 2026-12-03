@@ -1,11 +1,16 @@
 // news.js
 const http = require('../../utils/request.js');
+const { imageUrl, onImageError } = require('../../utils/image');
+const allNews = { source: '', label: '全部' };
+const reservedCategories = ['全部', '政策公告', '政策速递', '惠民政策', '惠企政策'];
+const defaultBanner = '/images/home/news-banner.jpg';
 
 Component({
   data: {
     // 分类列表（第一项固定为"全部"）
-    categories: ['全部'],
-    currentCategory: 0,
+    categories: [allNews],
+    currentCategory: '',
+    bannerImage: defaultBanner,
     searchKeyword: '',
 
     // 新闻列表
@@ -17,53 +22,64 @@ Component({
 
   lifetimes: {
     attached() {
-      this.loadCategories();
       this.loadNews(true);
     }
   },
 
-  pageLifetimes: {
-    show() {
-      // 从详情页返回时不重复加载
-    }
-  },
-
   methods: {
-    // ===== 加载分类 =====
-    loadCategories() {
-      http.get('/news/categories')
-        .then(res => {
-          const list = Array.isArray(res) ? res : (res && res.data ? res.data : []);
-          this.setData({ categories: ['全部', ...list] });
-        })
-        .catch(err => {
-          console.error('加载分类失败:', err);
-          // 保留默认分类
-        });
+    onImageError,
+    async onShow() {
+      if (await this.loadPageSettings()) this.loadNews(true);
+    },
+
+    async loadPageSettings() {
+      const version = this.settingsVersion = (this.settingsVersion || 0) + 1;
+      let settings;
+      try {
+        // 旧版后端可能返回 404，或把 page-settings 当作新闻编号并返回 500。
+        settings = await http.get('/news/page-settings', {}, { silentHttpStatuses: [404, 500] });
+      } catch {
+        return false;
+      }
+      if (version !== this.settingsVersion || !Array.isArray(settings?.categories)) return false;
+      const configured = settings.automatic ? [] : settings.categories;
+      const categories = [allNews, ...configured.filter(c =>
+        c && c.source && c.label && !reservedCategories.includes(c.source.trim()) &&
+        !reservedCategories.includes(c.label.trim()))];
+      const removed = !categories.some(c => c.source === this.data.currentCategory);
+      this.setData({
+        categories,
+        currentCategory: removed ? '' : this.data.currentCategory,
+        bannerImage: settings.bannerImage ? imageUrl(settings.bannerImage) : defaultBanner
+      });
+      return removed;
     },
 
     // ===== 加载新闻列表 =====
     loadNews(reset) {
-      if (this.data.loading) return;
+      if (!reset && this.data.loading) return;
+      const version = this.newsVersion = (this.newsVersion || 0) + 1;
 
       const page = reset ? 0 : this.data.page;
-      this.setData({ loading: true });
+      this.setData(reset ? { loading: true, newsList: [], page: 0, hasMore: true } : { loading: true });
 
-      const category = this.data.categories[this.data.currentCategory];
+      const category = this.data.currentCategory;
       const keyword = this.data.searchKeyword.trim();
 
       const params = {
         page,
         size: 10,
         status: 'PUBLISHED',
+        pinnedFirst: true,
         sortBy: 'publishTime',
         sortDir: 'desc'
       };
-      if (category && category !== '全部') params.category = category;
+      if (category) params.category = category;
       if (keyword) params.keyword = keyword;
 
-      http.get('/news', params)
+      return http.get('/news', params)
         .then(res => {
+          if (version !== this.newsVersion) return;
           const raw = res && res.data ? res.data : res;
           const list = raw && raw.content ? raw.content : (Array.isArray(raw) ? raw : []);
           const hasMore = list.length === 10;
@@ -78,6 +94,7 @@ Component({
           });
         })
         .catch(err => {
+          if (version !== this.newsVersion) return;
           console.error('加载新闻失败:', err);
           this.setData({ loading: false });
         });
@@ -89,6 +106,7 @@ Component({
         id: n.id,
         title: n.title || '',
         summary: n.summary || '',
+        image: n.image?.trim() ? imageUrl(n.image) : '',
         category: n.category || '',
         source: n.source || '',
         isTop: n.important === true,
@@ -107,9 +125,9 @@ Component({
 
     // ===== 分类切换 =====
     onCategoryTap(e) {
-      const index = e.currentTarget.dataset.index;
-      if (index === this.data.currentCategory) return;
-      this.setData({ currentCategory: index, searchKeyword: '' });
+      const category = e.currentTarget.dataset.source;
+      if (category === this.data.currentCategory) return;
+      this.setData({ currentCategory: category, searchKeyword: '' });
       this.loadNews(true);
     },
 
@@ -135,9 +153,13 @@ Component({
     },
 
     // ===== 下拉刷新 =====
-    onPullDownRefresh() {
-      this.loadNews(true);
-      setTimeout(() => wx.stopPullDownRefresh(), 1500);
+    async onPullDownRefresh() {
+      try {
+        await this.loadPageSettings();
+        await this.loadNews(true);
+      } finally {
+        wx.stopPullDownRefresh();
+      }
     },
 
     // ===== 触底加载更多 =====

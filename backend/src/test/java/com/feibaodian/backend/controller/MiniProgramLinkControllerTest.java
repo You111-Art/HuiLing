@@ -34,6 +34,8 @@ class MiniProgramLinkControllerTest {
         try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:section_visibility;MODE=MySQL")) {
             JdbcTemplate jdbc = spy(new JdbcTemplate(new SingleConnectionDataSource(connection, true)));
             jdbc.execute(Files.readString(Path.of("../database/mini_program_section_visibility.sql")));
+            jdbc.execute(Files.readString(Path.of("../database/mini_program_buttons.sql")));
+            jdbc.execute(Files.readString(Path.of("../database/mini_program_button_priorities.sql")));
             doReturn(List.of(Map.of("name", "法律咨询"))).when(jdbc).queryForList(anyString());
 
             JwtUtil jwt = mock(JwtUtil.class);
@@ -104,11 +106,11 @@ class MiniProgramLinkControllerTest {
         mvc.perform(saveButton("""
             {"section":"首页广告位","name":"广告","image":"/images/buttons/banner.webp",
              "targetType":"web","appId":"","path":"https://example.com"}
-            """)).andExpect(status().isBadRequest());
+            """)).andExpect(jsonPath("$.success").value(true));
         mvc.perform(saveButton("""
             {"builtinKey":"民生服务:产业发展","section":"功能模块","name":"产业发展","image":"/service-icons/township.png",
              "targetType":"internal","appId":"","path":"pages/index/index"}
-            """)).andExpect(status().isBadRequest());
+            """)).andExpect(jsonPath("$.success").value(true));
         mvc.perform(delete(EDIT_BUTTONS + "/builtin").param("key", "首页广告位:垠上鲜")
                 .header("Authorization", "Bearer editor").requestAttr("userId", 1L))
             .andExpect(jsonPath("$.success").value(false));
@@ -118,7 +120,7 @@ class MiniProgramLinkControllerTest {
     void persistsCoreModuleChangesAndBuiltinDeletions() throws Exception {
         try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:core_modules;MODE=MySQL;DATABASE_TO_LOWER=TRUE")) {
             JdbcTemplate jdbc = new JdbcTemplate(new SingleConnectionDataSource(connection, true));
-            for (String table : List.of("mini_program_buttons", "deleted_builtin_buttons")) {
+            for (String table : List.of("mini_program_buttons", "deleted_builtin_buttons", "mini_program_button_priorities", "mini_program_section_visibility")) {
                 jdbc.execute(Files.readString(Path.of("../database/" + table + ".sql")));
             }
             JwtUtil jwt = mock(JwtUtil.class);
@@ -127,21 +129,44 @@ class MiniProgramLinkControllerTest {
             when(admins.findById(1L)).thenReturn(Optional.of(admin(AdminUser.Role.SUPER_ADMIN)));
             MockMvc mvc = MockMvcBuilders.standaloneSetup(new MiniProgramLinkController(jdbc, jwt, admins)).build();
             String body = """
-                {"section":"功能模块","name":"社区报名","description":"社区活动预约","image":"/service-icons/legal.png",
+                {"section":"功能模块","priority":20,"name":"社区报名","description":"社区活动预约","backgroundImage":"buttons/community.jpg","image":"/service-icons/legal.png",
                  "targetType":"internal","appId":"","path":"pages/index/index"}
                 """;
-            mvc.perform(saveButton(body)).andExpect(jsonPath("$.success").value(true));
+            String unopened = body.replace("\"internal\"", "\"unavailable\"");
+            mvc.perform(saveButton(unopened)).andExpect(status().isBadRequest());
+            mvc.perform(saveButton(unopened.replace("pages/index/index", ""))).andExpect(jsonPath("$.success").value(true));
+            mvc.perform(get(BUTTONS)).andExpect(jsonPath("$.data[0].targetType").value("unavailable"))
+                .andExpect(jsonPath("$.data[0].path").value(""));
             Long buttonId = jdbc.queryForObject("SELECT id FROM mini_program_buttons", Long.class);
+            String customPriority = "$.data.buttonPriorities['custom-" + buttonId + "']";
+            mvc.perform(get(BUTTONS).param("includeVisibility", "true")).andExpect(jsonPath(customPriority).value(20));
+            for (String change : List.of("{\"buttonId\":" + buttonId + ",\"priority\":0}",
+                    "{\"builtinKey\":\"功能模块:社会治理\",\"priority\":8}",
+                    "{\"builtinKey\":\"功能模块:社会治理\",\"priority\":2}")) {
+                mvc.perform(put(EDIT_BUTTONS + "/priority").header("Authorization", "Bearer editor").requestAttr("userId", 1L)
+                    .contentType(MediaType.APPLICATION_JSON).content(change)).andExpect(jsonPath("$.success").value(true));
+            }
+            mvc.perform(get(BUTTONS).param("includeVisibility", "true"))
+                .andExpect(jsonPath(customPriority).value(0))
+                .andExpect(jsonPath("$.data.buttonPriorities['功能模块:社会治理']").value(2));
             mvc.perform(put(EDIT_BUTTONS + "/" + buttonId).header("Authorization", "Bearer editor").requestAttr("userId", 1L)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(body.replace("社区报名", "活动报名").replace("社区活动预约", "查看活动并报名")))
+                .content(body.replace("社区报名", "活动报名").replace("社区活动预约", "查看活动并报名").replace("/service-icons/legal.png", "")))
                 .andExpect(jsonPath("$.success").value(true));
             mvc.perform(get(BUTTONS)).andExpect(jsonPath("$.data[0].section").value("功能模块"))
+                .andExpect(jsonPath("$.data[0].targetType").value("internal"))
+                .andExpect(jsonPath("$.data[0].image").value(""))
+                .andExpect(jsonPath("$.data[0].backgroundImage").value("buttons/community.jpg"))
                 .andExpect(jsonPath("$.data[0].description").value("查看活动并报名"))
                 .andExpect(jsonPath("$.data[0].name").value("活动报名"));
+            mvc.perform(get(BUTTONS).param("includeVisibility", "true")).andExpect(jsonPath(customPriority).value(20));
             mvc.perform(delete(EDIT_BUTTONS + "/" + buttonId).header("Authorization", "Bearer editor").requestAttr("userId", 1L))
                 .andExpect(jsonPath("$.success").value(true));
-            for (String key : List.of("功能模块:社会治理", "功能模块:惠民服务", "功能模块:数字劳务", "功能模块:智慧政务",
+            mvc.perform(get(BUTTONS).param("includeVisibility", "true")).andExpect(jsonPath(customPriority).doesNotExist());
+            jdbc.update("INSERT INTO mini_program_buttons(builtin_key, section, name, image) VALUES (?, ?, ?, '')",
+                "功能模块:智慧政务", "功能模块", "智慧政务");
+            mvc.perform(get(BUTTONS)).andExpect(jsonPath("$.data.length()").value(0));
+            for (String key : List.of("功能模块:社会治理", "功能模块:惠民服务", "功能模块:数字劳务", "政务服务:政府通讯录",
                     "民生服务:产业发展", "政务服务:招商服务", "政务服务:甘快办", "民生服务:菜鸟速递")) {
                 mvc.perform(delete(EDIT_BUTTONS + "/builtin").param("key", key)
                     .header("Authorization", "Bearer editor").requestAttr("userId", 1L))

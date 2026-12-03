@@ -55,23 +55,45 @@ export function buildStaticImageList(apiBase: string): ImageItem[] {
 
 // ==================== API 封装 ====================
 
-async function compressImage(file: File): Promise<File> {
+interface ImageDimensions {
+  originalWidth: number
+  originalHeight: number
+  width: number
+  height: number
+}
+
+async function compressImage(file: File, listCover: boolean, onPrepared?: (dimensions: ImageDimensions) => void): Promise<File> {
   const image = new Image()
   const source = URL.createObjectURL(file)
   try {
     image.src = source
     await image.decode()
-    const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight))
+    let scale = Math.min(1, (listCover ? 640 : 1600) / Math.max(image.naturalWidth, image.naturalHeight))
     const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
     const context = canvas.getContext('2d')
     if (!context) throw new Error('无法压缩图片')
-    context.drawImage(image, 0, 0, canvas.width, canvas.height)
-    const type = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp'
-    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, 0.82))
-    if (!blob) throw new Error('图片压缩失败')
-    if (blob.size >= file.size) return file
+    const type = listCover || file.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp'
+    let blob: Blob | null
+    do {
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+      if (listCover) {
+        context.fillStyle = '#fff'
+        context.fillRect(0, 0, canvas.width, canvas.height)
+      }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, 0.82))
+      if (!blob) throw new Error('图片压缩失败')
+      scale *= 0.75
+    } while (listCover && blob.size > 150 * 1024)
+    const useOriginal = !listCover && blob.size >= file.size
+    onPrepared?.({
+      originalWidth: image.naturalWidth,
+      originalHeight: image.naturalHeight,
+      width: useOriginal ? image.naturalWidth : canvas.width,
+      height: useOriginal ? image.naturalHeight : canvas.height
+    })
+    if (useOriginal) return file
     const extension = blob.type.split('/')[1].replace('jpeg', 'jpg')
     return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.' + extension, { type: blob.type })
   } finally {
@@ -86,9 +108,10 @@ export const imageApi = {
    * @param file 文件对象
    * @param category 存储分类，如 banners/towns/news/uploads
    */
-  async upload(file: File, category = 'uploads') {
+  async upload(file: File, category = 'uploads', onPrepared?: (dimensions: ImageDimensions) => void) {
     const formData = new FormData()
-    formData.append('file', await compressImage(file))
+    const listCover = category === 'policy-covers' || category === 'news-covers'
+    formData.append('file', await compressImage(file, listCover, onPrepared))
     return request<UploadResult>({
       url: '/admin/upload/image',
       method: 'POST',

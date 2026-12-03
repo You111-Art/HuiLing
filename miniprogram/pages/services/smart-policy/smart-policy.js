@@ -1,11 +1,13 @@
 const http = require('../../../utils/request.js')
+const { imageUrl, onImageError } = require('../../../utils/image')
+const policyCategories = new Set(['惠民政策', '惠企政策', '政策公告', '政策速递'])
 
 Page({
+  onImageError,
   data: {
     categories: [
       { name: '惠民政策', description: '民生保障' },
-      { name: '惠企政策', description: '企业支持' },
-      { name: '政策公告', description: '通知通告' }
+      { name: '惠企政策', description: '企业支持' }
     ],
     activeCategory: '政策速递',
     keyword: '',
@@ -42,7 +44,8 @@ Page({
   },
 
   onCategoryTap(event) {
-    this.setData({ activeCategory: event.currentTarget.dataset.category })
+    const category = event.currentTarget.dataset.category
+    this.setData({ activeCategory: this.data.activeCategory === category ? '政策速递' : category })
     this.loadPolicies(true)
   },
 
@@ -57,8 +60,12 @@ Page({
       const keyword = this.data.keyword.trim()
       const result = await http.get('/news/policies', { category, keyword, page, size: 30 })
       if (requestId !== this.requestId) return
-      const policies = result.content.map(item => ({
+      // 旧接口可能按历史标题选编文章，已明确设置的政策分类以管理端保存值为准。
+      const visible = category === '政策速递' ? result.content : result.content.filter(item =>
+        !policyCategories.has(item.category) || item.category === category)
+      const policies = visible.map(item => ({
         ...item,
+        image: item.image && item.image.trim() ? imageUrl(item.image) : '',
         category: item.category === '政策速递' ? '政策公告' : item.category,
         date: String(item.publishTime || item.createdAt || '').slice(0, 10)
       }))

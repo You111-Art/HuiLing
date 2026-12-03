@@ -22,7 +22,7 @@
 .detail--service .detail-category { color:#087e78; background:#e9f7f4; }
 .detail--environment .detail-category { color:#3966a3; background:#eef3fb; }
 .detail--talent .detail-category { color:#7951a4; background:#f5effa; }
-.detail-close { margin:0; padding:8rpx 4rpx 8rpx 24rpx; line-height:1.8; background:transparent; color:#65758a; font-size:26rpx; }
+.detail-toolbar .detail-close { width:88rpx; margin:0; padding:0; line-height:64rpx; background:transparent; color:#65758a; font-size:44rpx; }
 .detail-close::after, .copy-link::after { border:none; }
 .detail-scroll { flex:1; height:0; min-height:0; }
 .detail-header { padding:32rpx 32rpx 28rpx; background:#f8fafc; }

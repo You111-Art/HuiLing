@@ -35,6 +35,7 @@ Page({
           category: raw.category === '政策速递' ? '政策公告' : raw.category || '',
           summary: raw.summary || '',
           content: raw.content || '',
+          supplement: raw.supplement || [],
           source: raw.source || '',
           views: raw.viewCount || 0,
           isTop: raw.important === true,

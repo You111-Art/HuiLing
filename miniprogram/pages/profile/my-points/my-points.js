@@ -1,5 +1,8 @@
 // my-points.js
+const { loginDialog, requireLogin } = require('../../../utils/service-login')
+
 Page({
+  ...loginDialog,
   data: {
     currentPoints: 2580,
     
@@ -235,30 +238,10 @@ Page({
     })
     
     // 检查登录状态
-    this.checkLoginStatus()
+    requireLogin(this)
     
     // 初始化数据
     this.initData()
-  },
-
-  // 检查登录状态
-  checkLoginStatus() {
-    const userInfo = wx.getStorageSync('userInfo')
-    if (!userInfo) {
-      wx.showModal({
-        title: '提示',
-        content: '请先登录后查看积分',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) {
-            wx.navigateBack({
-              delta: 1
-            })
-          }
-        }
-      })
-      return
-    }
   },
 
   // 初始化数据

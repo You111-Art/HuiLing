@@ -1,0 +1,276 @@
+const authService = require('../../services/authService')
+const { DEFAULT_AVATAR, normalizeUserInfo, resolveImageUrl } = require('../../utils/user-info')
+
+// 用户协议与隐私政策文本
+const AGREEMENT_TEXTS = {
+  user: {
+    title: '用户服务协议',
+    content: '欢迎使用智慧安定小程序。在使用本小程序前，请您仔细阅读并充分理解本用户服务协议。\n\n1. 服务内容：本小程序为您提供本地生活服务信息，包括政务资讯、产业发展、交通出行、场馆预订及招聘信息等服务。\n\n2. 账号使用：您应妥善保管账号信息，不得将账号出借、转让或售卖给他人。通过您的账号进行的一切操作均视为您本人的行为。\n\n3. 用户行为规范：您承诺不利用本小程序从事任何违法违规活动，不发布虚假信息，不侵害他人合法权益。\n\n4. 服务变更与中止：我们有权根据业务发展需要变更、暂停或终止部分或全部服务，并将通过适当方式通知您。\n\n5. 免责声明：因不可抗力、系统维护等原因导致服务中断或数据丢失，我们不承担相应责任，但将尽力减少给您造成的损失。\n\n6. 协议更新：我们可能适时修订本协议，修订后的协议将在本页面公布。若您继续使用本小程序，即视为您接受修订后的协议。'
+  },
+  privacy: {
+    title: '隐私政策',
+    content: '我们深知个人信息对您的重要性，将按照法律法规要求，采取相应安全保护措施保护您的个人信息。\n\n1. 信息收集：在您使用本小程序时，仅在您主动授权后，我们会收集您设置的昵称、头像及授权的手机号等基本信息，用于创建和管理您的账号。我们不会在您未授权的情况下强制收集上述信息。\n\n2. 信息使用：我们收集的信息仅用于为您提供本地生活服务、改善服务质量、向您发送服务通知等目的。\n\n3. 信息存储：您的个人信息存储于安全的服务器中，我们采用加密技术和其他安全措施保护您的信息不被未经授权访问、使用或泄露。\n\n4. 信息共享：未经您的同意，我们不会向任何第三方共享、出售您的个人信息，法律法规另有规定的除外。\n\n5. 信息删除：您可以通过退出登录或联系我们删除您的个人信息。删除后，我们将停止为您提供服务。\n\n6. 未成年人保护：我们非常重视未成年人个人信息的保护，若您为未成年人，请在监护人指导下使用本小程序。'
+  }
+}
+
+Component({
+  data: {
+    // 登录表单数据
+    avatarUrl: DEFAULT_AVATAR,
+    nickName: '',
+    phoneCode: '',       // 微信手机号动态令牌 code
+    hasPhone: false,     // 是否已授权手机号
+    logging: false,
+
+    // 协议弹窗数据
+    showAgreementModal: false,
+    agreementTitle: '',
+    agreementContent: '',
+
+    agreedToTerms: false
+  },
+  methods: {
+    stopPropagation() {},
+    hideLoginModal() {
+      if (!this.data.logging) this.triggerEvent('cancel')
+    },
+
+    // 点击头像：弹出操作菜单（使用当前头像 / 相册 / 拍照）
+    // 说明：不使用 button open-type="chooseAvatar"，因为开发者工具中
+    // “用微信头像”依赖的临时文件缓存易失效，导致渲染层 ENOENT 错误
+    onChooseAvatarTap() {
+      wx.showActionSheet({
+        itemList: ['使用当前头像', '从相册选择', '拍照'],
+        success: (res) => {
+          if (res.tapIndex === 0) {
+            this.useWechatProfile()
+          } else {
+            this.chooseAvatarFromMedia(res.tapIndex === 1 ? 'album' : 'camera')
+          }
+        }
+      })
+    },
+
+    // 通过 wx.getUserProfile 获取头像和昵称
+    useWechatProfile() {
+      wx.getUserProfile({
+        desc: '用于设置头像和昵称',
+        success: (res) => {
+          const info = res.userInfo || {}
+          const patch = {}
+          if (info.avatarUrl) patch.avatarUrl = info.avatarUrl
+          if (info.nickName && !this.data.nickName) patch.nickName = info.nickName
+          if (Object.keys(patch).length > 0) {
+            this.setData(patch)
+            wx.showToast({ title: '头像已设置', icon: 'success' })
+          }
+        },
+        fail: (err) => {
+          console.warn('获取微信头像失败，改用相册/拍照:', err)
+          this.chooseAvatarFromMedia('album')
+        }
+      })
+    },
+
+    // 从相册或拍照选择头像，并复制到用户目录持久化
+    chooseAvatarFromMedia(sourceType) {
+      wx.chooseMedia({
+        count: 1,
+        mediaType: ['image'],
+        sourceType: [sourceType],
+        sizeType: ['compressed'],
+        success: (res) => {
+          const tempFile = res.tempFiles && res.tempFiles[0]
+          if (!tempFile || !tempFile.tempFilePath) return
+          this.persistAvatar(tempFile.tempFilePath)
+        },
+        fail: (err) => {
+          // 用户取消不提示
+          if (err && err.errMsg && err.errMsg.includes('cancel')) return
+          console.error('选择头像失败:', err)
+          wx.showToast({ title: '选择头像失败', icon: 'none' })
+        }
+      })
+    },
+
+    // 将头像临时文件复制到用户目录，避免临时路径失效
+    persistAvatar(tempPath) {
+      try {
+        const fs = wx.getFileSystemManager()
+        const match = tempPath.match(/\.(\w+)$/)
+        const ext = (match && match[1]) || 'png'
+        const savedPath = `${wx.env.USER_DATA_PATH}/avatar_${Date.now()}.${ext}`
+
+        fs.copyFile({
+          srcPath: tempPath,
+          destPath: savedPath,
+          success: () => {
+            this.setData({ avatarUrl: savedPath })
+            wx.showToast({ title: '头像已设置', icon: 'success' })
+          },
+          fail: (err) => {
+            console.warn('头像文件复制失败，使用临时路径:', err)
+            this.setData({ avatarUrl: tempPath })
+          }
+        })
+      } catch (err) {
+        console.warn('处理头像文件异常:', err)
+        this.setData({ avatarUrl: tempPath })
+      }
+    },
+
+    // 输入昵称（input type="nickname" 支持键盘快捷填入微信昵称）
+    onNicknameInput(e) {
+      this.setData({
+        nickName: (e.detail.value || '').trim()
+      })
+    },
+
+    // 微信手机号快捷授权（button open-type="getPhoneNumber" 回调）
+    async onGetPhoneNumber(e) {
+      if (this.data.logging || !this.data.agreedToTerms) return
+      const detail = e.detail || {}
+      if (detail.code && detail.errMsg === 'getPhoneNumber:ok') {
+        this.setData({
+          phoneCode: detail.code,
+          hasPhone: true
+        })
+        await this.loginWithWechatPhone()
+      } else {
+        // 用户拒绝授权
+        this.setData({
+          phoneCode: '',
+          hasPhone: false
+        })
+        wx.showToast({
+          title: '请授权微信手机号后重试',
+          icon: 'none'
+        })
+      }
+    },
+
+    // 协议勾选切换（用户自主同意，不默认勾选）
+    toggleAgreement() {
+      this.setData({
+        agreedToTerms: !this.data.agreedToTerms
+      })
+    },
+
+    // 快捷登录
+    async loginWithWechatPhone() {
+      const { nickName, avatarUrl, phoneCode, logging, agreedToTerms } = this.data
+
+      if (logging) return
+
+      // 未勾选协议时禁止登录
+      if (!agreedToTerms) {
+        wx.showToast({
+          title: '请先阅读并勾选同意用户协议和隐私政策',
+          icon: 'none'
+        })
+        return
+      }
+
+      if (!phoneCode) {
+        wx.showToast({ title: '请先授权微信手机号', icon: 'none' })
+        return
+      }
+
+      const userInfo = {
+        nickName: nickName || '新用户',
+        avatarUrl: avatarUrl || DEFAULT_AVATAR
+      }
+
+      // 记录本地选择的头像（非微信默认头像），登录成功后上传到后端
+      const isLocalAvatar = avatarUrl && avatarUrl.indexOf('wxfile://') === 0 ||
+        (avatarUrl && avatarUrl.indexOf('http://usr/') === 0) ||
+        (avatarUrl && avatarUrl.indexOf(DEFAULT_AVATAR) !== 0 && avatarUrl.indexOf('http') !== 0)
+
+      this.setData({ logging: true })
+      wx.showLoading({ title: '登录中...', mask: true })
+
+      try {
+        // 1. 调用 wx.login 获取 code
+        const loginCode = await new Promise((resolve, reject) => {
+          wx.login({
+            success: (res) => {
+              if (res.code) {
+                resolve(res.code)
+              } else {
+                reject(new Error('wx.login 获取 code 失败'))
+              }
+            },
+            fail: (err) => reject(err)
+          })
+        })
+
+        // 2. 调用后端微信登录接口（code + 头像昵称 + 手机号code）
+        const loginResult = await authService.wechatLogin(loginCode, userInfo, phoneCode)
+
+        // 3. 登录成功后，如果头像是本地文件则上传到后端
+        if (isLocalAvatar && avatarUrl) {
+          try {
+            const uploadResult = await authService.uploadAvatar(avatarUrl)
+            if (uploadResult && uploadResult.url) {
+              userInfo.avatarUrl = uploadResult.url
+            }
+          } catch (uploadErr) {
+            console.warn('头像上传失败，使用本地头像:', uploadErr)
+          }
+        }
+
+        wx.hideLoading()
+
+        // 兼容两种返回格式
+        const serverUserInfo = loginResult.userInfo ||
+          (loginResult.data && loginResult.data.userInfo) ||
+          authService.getLocalUserInfo()
+
+        // 服务器返回的头像可能是相对路径，转换为绝对URL
+        const finalUserInfo = serverUserInfo || userInfo
+        if (finalUserInfo && finalUserInfo.avatar && finalUserInfo.avatar.indexOf('http') !== 0) {
+          finalUserInfo.avatar = resolveImageUrl(finalUserInfo.avatar)
+          finalUserInfo.avatarUrl = finalUserInfo.avatar
+        }
+        // 用上传后的头像覆盖服务器返回的头像
+        if (userInfo.avatarUrl && userInfo.avatarUrl.indexOf('http') === 0) {
+          finalUserInfo.avatarUrl = userInfo.avatarUrl
+          finalUserInfo.avatar = userInfo.avatarUrl
+        }
+
+        const normalized = normalizeUserInfo(finalUserInfo)
+        wx.setStorageSync('userInfo', normalized)
+        getApp().globalData.userInfo = normalized
+        wx.showToast({ title: '登录成功', icon: 'success' })
+        this.triggerEvent('success', normalized)
+      } catch (error) {
+        wx.hideLoading()
+        console.error('微信登录失败:', error)
+
+        wx.showToast({ title: error.message || '登录失败，请稍后重试', icon: 'none' })
+      } finally {
+        this.setData({ logging: false, phoneCode: '', hasPhone: false })
+      }
+    },
+
+    // 显示协议弹窗
+    showAgreement(e) {
+      const type = e.currentTarget.dataset.type
+      const agreement = AGREEMENT_TEXTS[type]
+      if (agreement) {
+        this.setData({
+          showAgreementModal: true,
+          agreementTitle: agreement.title,
+          agreementContent: agreement.content
+        })
+      }
+    },
+
+    // 隐藏协议弹窗
+    hideAgreement() {
+      this.setData({
+        showAgreementModal: false
+      })
+    }
+  }
+})

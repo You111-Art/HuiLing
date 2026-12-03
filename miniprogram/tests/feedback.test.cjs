@@ -27,7 +27,8 @@ function page(images = []) {
   const silentConsole = { log() {}, error() {} }
   const requestContext = {
     module: { exports: {} }, wx, console: silentConsole,
-    require: () => ({ baseURL, timeout: 10000, debug: false, errorCodes: {} })
+    require: name => name === './service-login' ? { currentPage: () => undefined } :
+      { baseURL, timeout: 10000, debug: false, errorCodes: {} }
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../utils/request.js'), 'utf8'), requestContext)
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../pages/profile/feedback/feedback.js'), 'utf8'), {

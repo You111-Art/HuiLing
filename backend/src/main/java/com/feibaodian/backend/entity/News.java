@@ -25,6 +25,10 @@ public class News {
     
     @Column(nullable = false, columnDefinition = "LONGTEXT")
     private String content;
+
+    @Convert(converter = SupplementBlock.JsonColumn.class)
+    @Column(columnDefinition = "LONGTEXT")
+    private List<SupplementBlock> supplement;
     
     @Column(length = 500)
     private String image;

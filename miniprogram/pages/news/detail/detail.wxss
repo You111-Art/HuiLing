@@ -43,11 +43,14 @@
   border-radius: 30rpx;
 }
 
-.back-text {
-  font-size: 48rpx;
-  color: #fff;
-  font-weight: 300;
-  line-height: 1;
+.back-chevron {
+  width: 22rpx;
+  height: 22rpx;
+  box-sizing: border-box;
+  border-top: 4rpx solid #fff;
+  border-left: 4rpx solid #fff;
+  /* 让旋转后的两条可见边在圆内居中 */
+  transform: translateX(6rpx) rotate(-45deg);
 }
 
 

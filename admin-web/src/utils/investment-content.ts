@@ -1,7 +1,9 @@
 import dayjs from 'dayjs'
+import type { SupplementBlock } from '@/api/news'
 
 interface ArticleContent {
   content: string
+  supplement?: SupplementBlock[]
   publishDate?: string | null
   originalUrl?: string | null
 }
@@ -10,6 +12,7 @@ export function articleRequest(article: ArticleContent & { category: string; tit
   return {
     category: article.category,
     title: article.title.trim(),
+    supplement: article.supplement,
     source: article.source.trim(),
     content: article.content.replace(/^信息核对日期[：:][^\r\n]*(?:\r?\n)?/gm, '').trim(),
     publishDate: article.publishDate || null,

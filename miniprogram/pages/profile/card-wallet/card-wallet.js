@@ -1,5 +1,8 @@
 // card-wallet.js
+const { loginDialog, requireLogin } = require('../../../utils/service-login')
+
 Page({
+  ...loginDialog,
   data: {
     cards: [
       {
@@ -101,26 +104,7 @@ Page({
     })
     
     // 检查登录状态
-    this.checkLoginStatus()
-  },
-
-  // 检查登录状态
-  checkLoginStatus() {
-    const userInfo = wx.getStorageSync('userInfo')
-    if (!userInfo) {
-      wx.showModal({
-        title: '提示',
-        content: '请先登录后查看卡包',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) {
-            wx.navigateBack({
-              delta: 1
-            })
-          }
-        }
-      })
-    }
+    requireLogin(this)
   },
 
   // 返回上一页

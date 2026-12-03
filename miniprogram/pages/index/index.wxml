@@ -1,14 +1,30 @@
 <template name="entry">
-  <view class="entry {{style}}" bindtap="onEntryTap" data-item="{{item}}" role="button">
-    <image class="entry-icon" src="{{item.icon}}" mode="aspectFit"
-           data-path="{{iconPath}}" data-src="{{item.icon}}" binderror="onImageError" />
+  <view class="entry {{style}} {{item.button.opensMiniProgram ? 'has-mini-badge' : ''}}" bindtap="onEntryTap" data-item="{{item}}" role="button">
+    <block wx:if="{{style === 'core-entry'}}">
+      <image wx:if="{{item.backgroundImage}}" class="core-background" src="{{item.backgroundImage}}" mode="aspectFill" webp="{{true}}"
+             data-path="{{backgroundPath}}" data-src="{{item.backgroundImage}}" data-hide-on-error="{{true}}" binderror="onImageError" />
+      <view class="core-background-tint" aria-hidden="true"></view>
+    </block>
+    <view class="entry-icon-wrap">
+      <image wx:if="{{item.icon}}" class="entry-icon" src="{{item.icon}}" mode="aspectFit"
+             data-path="{{iconPath}}" data-src="{{item.icon}}" data-hide-on-error="{{true}}" binderror="onImageError" />
+      <view wx:else class="entry-icon entry-icon-spacer" aria-hidden="true"></view>
+      <image wx:if="{{style === 'quick-entry' && item.button.opensMiniProgram}}" class="mini-badge" src="/images/mini-program-badge.svg" aria-label="打开其他微信小程序" />
+    </view>
     <view class="entry-copy">
       <text class="entry-name">{{item.name}}</text>
       <text wx:if="{{item.desc}}" class="entry-desc">{{item.desc}}</text>
     </view>
-    <text wx:if="{{style === 'line-entry'}}" class="chevron" aria-hidden="true">›</text>
+    <image wx:if="{{style !== 'quick-entry' && item.button.opensMiniProgram}}" class="mini-badge" src="/images/mini-program-badge.svg" aria-label="打开其他微信小程序" />
+    <text wx:elif="{{style === 'line-entry'}}" class="chevron" aria-hidden="true">›</text>
     <button wx:if="{{item.button.launchApp}}" class="launch-app-hit" open-type="launchApp"
             app-parameter="{{item.button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{item.name}}" />
+  </view>
+</template>
+
+<template name="policy-row">
+  <view class="policy-row" bindtap="onPolicyTap" data-id="{{item.id}}" role="button">
+    <text class="policy-title">{{item.title}}</text><text class="policy-date">{{item.date}}</text>
   </view>
 </template>
 
@@ -21,7 +37,6 @@
         <swiper-item wx:for="{{carouselImages}}" wx:key="id" bindtap="onCarouselTap" data-index="{{index}}">
           <image class="banner-image" src="{{item.url}}" mode="aspectFill" webp="{{true}}" data-fallback="{{item.fallbackSrc}}"
                  data-list="carouselImages" data-index="{{index}}" data-src="{{item.url}}" binderror="onImageError" />
-          <view class="banner-overlay"></view>
           <view class="banner-caption">
             <text class="banner-title">{{item.title}}</text>
             <text wx:if="{{carouselImages.length > 1}}" class="banner-count">{{index + 1}} / {{carouselImages.length}}</text>
@@ -55,7 +70,7 @@
           <view class="panel-title">快捷服务</view>
           <view class="core-grid">
             <block wx:for="{{groups.core}}" wx:key="id">
-              <template is="entry" data="{{item, style: 'core-entry', iconPath: 'groups.core[' + index + '].icon'}}" />
+              <template is="entry" data="{{item, style: 'core-entry', iconPath: 'groups.core[' + index + '].icon', backgroundPath: 'groups.core[' + index + '].backgroundImage'}}" />
             </block>
           </view>
           <view wx:if="{{!groups.core.length && !buttonLoadFailed}}" class="section-state">暂无快捷服务</view>
@@ -63,10 +78,12 @@
         </view>
 
         <view wx:elif="{{sectionKey === 'ads'}}" class="ads-section">
-          <view wx:for="{{ads}}" wx:key="id" class="ad-entry" bindtap="onCustomButtonTap" data-button="{{item}}" role="button" aria-label="打开{{item.name}}小程序">
+          <view wx:for="{{ads}}" wx:key="id" class="ad-entry" bindtap="onCustomButtonTap" data-button="{{item}}" role="button" aria-label="打开{{item.name}}">
             <image class="ad-image" src="{{item.imageUrl}}" mode="aspectFill" webp="{{true}}" aria-label="{{item.name}}" data-fallback="{{item.fallbackSrc}}"
                    data-path="ads[{{index}}].imageUrl" data-src="{{item.imageUrl}}" binderror="onImageError" />
+            <button wx:if="{{item.launchApp}}" class="launch-app-hit" open-type="launchApp" app-parameter="{{item.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{item.name}}" />
             <view class="ad-caption"><text>精选推荐 · {{item.name}}</text><text>查看详情 ›</text></view>
+            <image wx:if="{{item.opensMiniProgram}}" class="mini-badge" src="/images/mini-program-badge.svg" aria-label="打开其他微信小程序" />
           </view>
           <view wx:if="{{!ads.length}}" class="panel">
             <view class="panel-title">广告位</view>
@@ -94,24 +111,26 @@
 
         <view wx:elif="{{sectionKey === 'policy'}}" class="panel policy-section">
           <view class="panel-title">政策速递</view>
-          <view wx:for="{{policyItems}}" wx:key="id" class="article" bindtap="onArticleTap" data-id="{{item.id}}" role="button">
-            <text class="article-title">{{item.title}}</text>
-            <text class="chevron" aria-hidden="true">›</text>
+          <view wx:if="{{policyEntry}}" class="policy-banner" bindtap="onEntryTap" data-item="{{policyEntry}}" role="button" aria-label="{{policyEntry.name}}">
+            <image class="policy-cover" src="{{policyEntry.backgroundImage || '/images/home/city.jpg'}}" mode="aspectFill"
+                   data-path="policyEntry.backgroundImage" data-src="{{policyEntry.backgroundImage}}" data-hide-on-error="{{true}}" binderror="onImageError" />
+            <text class="policy-banner-arrow" aria-hidden="true">›</text>
+            <image wx:if="{{policyEntry.button.opensMiniProgram}}" class="mini-badge" src="/images/mini-program-badge.svg" aria-label="打开其他微信小程序" />
+            <button wx:if="{{policyEntry.button.launchApp}}" class="launch-app-hit" open-type="launchApp" app-parameter="{{policyEntry.button.path}}" catchtap="onAppButtonTap" binderror="onLaunchAppError" aria-label="{{policyEntry.name}}" />
           </view>
-          <block wx:for="{{groups.policy}}" wx:key="id">
-            <template is="entry" data="{{item, style: 'line-entry', iconPath: 'groups.policy[' + index + '].icon'}}" />
+          <swiper wx:if="{{latestPolicies.length > 3}}" class="policy-swiper" vertical="{{true}}" circular="{{true}}"
+                  autoplay="{{true}}" display-multiple-items="{{3}}" interval="{{4000}}" duration="{{400}}" aria-label="最新政策">
+            <swiper-item wx:for="{{latestPolicies}}" wx:key="id">
+              <template is="policy-row" data="{{item}}" />
+            </swiper-item>
+          </swiper>
+          <block wx:else>
+            <block wx:for="{{latestPolicies}}" wx:key="id">
+              <template is="policy-row" data="{{item}}" />
+            </block>
           </block>
-        </view>
-
-        <view wx:elif="{{sectionKey === 'news'}}" class="panel news-section">
-          <view class="panel-title">今日安定</view>
-          <view wx:for="{{localNewsItems}}" wx:key="id" class="article" bindtap="onArticleTap" data-id="{{item.id}}" role="button">
-            <text class="article-title">{{item.title}}</text>
-            <text class="chevron" aria-hidden="true">›</text>
-          </view>
-          <block wx:for="{{groups.news}}" wx:key="id">
-            <template is="entry" data="{{item, style: 'line-entry', iconPath: 'groups.news[' + index + '].icon'}}" />
-          </block>
+          <view wx:if="{{policyState === 'error'}}" class="retry-button" bindtap="loadLatestPolicies" role="button">政策加载失败，点击重试</view>
+          <view wx:elif="{{!latestPolicies.length}}" class="section-state">{{policyState === 'loading' ? '正在加载政策…' : '暂无已发布的政策'}}</view>
         </view>
       </block>
     </block>

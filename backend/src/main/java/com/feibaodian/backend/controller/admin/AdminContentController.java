@@ -3,6 +3,7 @@ package com.feibaodian.backend.controller.admin;
 import com.feibaodian.backend.dto.ApiResponse;
 import com.feibaodian.backend.entity.*;
 import com.feibaodian.backend.service.NewsService;
+import com.feibaodian.backend.service.NewsPageSettingsService;
 import com.feibaodian.backend.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +31,7 @@ public class AdminContentController {
     private final HomeBannerRepository homeBannerRepository;
     private final NewsService newsService;
     private final NewsRepository newsRepository;
+    private final NewsPageSettingsService newsSettings;
 
     // ==================== HomeBanner ====================
 
@@ -103,7 +105,7 @@ public class AdminContentController {
             @RequestParam(defaultValue = "10") int size) {
         try {
             PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-            Page<News> result = newsRepository.adminSearch(keyword, category, status, pageable);
+            Page<News> result = newsService.getAdminNews(keyword, category, status, pageable);
             return ApiResponse.success(result);
         } catch (Exception e) {
             log.error("查询新闻列表失败: {}", e.getMessage(), e);
@@ -112,8 +114,9 @@ public class AdminContentController {
     }
 
     @PostMapping("/news")
-    public ApiResponse<News> createNews(@RequestBody News news) {
+    public ApiResponse<News> createNews(@RequestBody News news, @RequestParam(defaultValue = "false") boolean policy) {
         try {
+            if (!newsSettings.acceptsCategory(news.getCategory(), policy)) return ApiResponse.error("请选择已有分类");
             if (news.getStatus() == News.NewsStatus.PUBLISHED && news.getPublishTime() == null) {
                 news.setPublishTime(LocalDateTime.now());
             }
@@ -132,6 +135,7 @@ public class AdminContentController {
         private String title;
         private String summary;
         private String content;
+        private List<SupplementBlock> supplement;
         private String image;
         private String category;
         private String author;
@@ -142,13 +146,17 @@ public class AdminContentController {
     }
 
     @PutMapping("/news/{id}")
-    public ApiResponse<News> updateNews(@PathVariable Long id, @RequestBody NewsUpdate body) {
+    public ApiResponse<News> updateNews(@PathVariable Long id, @RequestBody NewsUpdate body,
+                                        @RequestParam(defaultValue = "false") boolean policy) {
         try {
             News news = newsRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("新闻不存在"));
+            if (body.getCategory() != null && !body.getCategory().equals(news.getCategory())
+                    && !newsSettings.acceptsCategory(body.getCategory(), policy)) return ApiResponse.error("请选择已有分类");
             if (body.getTitle() != null) news.setTitle(body.getTitle());
             if (body.getSummary() != null) news.setSummary(body.getSummary());
             if (body.getContent() != null) news.setContent(body.getContent());
+            if (body.getSupplement() != null) news.setSupplement(body.getSupplement());
             if (body.getImage() != null) news.setImage(body.getImage());
             if (body.getCategory() != null) news.setCategory(body.getCategory());
             if (body.getAuthor() != null) news.setAuthor(body.getAuthor());

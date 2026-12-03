@@ -1,0 +1,1 @@
+<phone-login bind:success="onLoginSuccess" bind:cancel="closeLogin" />

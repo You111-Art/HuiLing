@@ -54,14 +54,14 @@ function valueAt(data, path) {
 }
 
 async function onImageError(event) {
-  const { list, index, path, src, fallback } = event.currentTarget.dataset
+  const { list, index, path, src, fallback, hideOnError } = event.currentTarget.dataset
   const field = list === 'carouselImages' ? 'url' : 'image'
   const target = path || (list && index !== undefined ? list + '[' + index + '].' + field : '')
   if (!target) return
   const source = valueAt(this.data, target)
   if (!source || source === placeholder || (src && src !== source)) return
   console.warn('图片加载失败', source, event.detail && event.detail.errMsg)
-  let replacement = fallback && fallback !== source ? fallback : placeholder
+  let replacement = hideOnError ? '' : (fallback && fallback !== source ? fallback : placeholder)
   if (/^https?:\/\//i.test(source) && !/^http:\/\/tmp\//i.test(source)) {
     try {
       replacement = await downloadImage(imageUrl(source))

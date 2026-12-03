@@ -8,6 +8,17 @@ const draft = {
 }
 
 describe('button save API contract', () => {
+  it('includes an edited priority, including zero, for builtin and custom buttons', () => {
+    for (const entry of [draft, { ...draft, id: undefined }, { ...draft, builtinKey: '交通出行:客运停车' }]) {
+      expect(buttonSaveRequest({ ...entry, priority: 0 }).data.priority).toBe(0)
+    }
+  })
+  it('saves and clears the policy banner background using the existing policy button', () => {
+    for (const backgroundImage of ['buttons/policy.jpg', '']) {
+      const result = buttonSaveRequest({ ...draft, section: '智慧政务', builtinKey: '政务服务:智慧政策', backgroundImage })
+      expect(result.data).toMatchObject({ section: '政策速递', builtinKey: '政务服务:智慧政策', backgroundImage })
+    }
+  })
   it('saves new and edited core modules in the existing 功能模块 section', () => {
     for (const id of [undefined, 12]) {
       const result = buttonSaveRequest({ ...draft, id, section: '核心模块' })

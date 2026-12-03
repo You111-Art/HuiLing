@@ -335,12 +335,25 @@ CREATE TABLE company_info (
     FOREIGN KEY (job_id) REFERENCES recruitment_jobs(id) ON DELETE CASCADE
 ) COMMENT '公司信息表';
 
+-- 小程序页面设置
+CREATE TABLE IF NOT EXISTS profile_page_settings (
+    id TINYINT PRIMARY KEY,
+    banner_image VARCHAR(500) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS news_page_settings (
+    id TINYINT PRIMARY KEY,
+    categories MEDIUMTEXT NULL,
+    banner_image VARCHAR(500) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- 新闻资讯表
 CREATE TABLE news (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '新闻ID',
     title VARCHAR(200) NOT NULL COMMENT '新闻标题',
     summary TEXT COMMENT '新闻摘要',
     content LONGTEXT NOT NULL COMMENT '新闻内容',
+    supplement LONGTEXT COMMENT '副文本图文段落',
     image VARCHAR(500) COMMENT '封面图片',
     category VARCHAR(50) NOT NULL COMMENT '新闻分类',
     author VARCHAR(50) COMMENT '作者',

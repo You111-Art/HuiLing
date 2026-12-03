@@ -1,0 +1,52 @@
+<!-- 手机号登录弹窗 -->
+<view class="login-modal" bindtap="hideLoginModal">
+  <view class="login-content" catchtap="stopPropagation">
+    <view class="login-heading">
+      <text class="login-brand">智慧安定 · 便民服务</text>
+      <button class="login-close" bindtap="hideLoginModal" aria-label="关闭登录弹窗">×</button>
+      <text class="login-title">欢迎登录</text>
+      <text class="login-desc">连接便捷生活，服务就在身边</text>
+    </view>
+    <view class="login-form">
+      <view class="login-section-heading">
+        <text class="login-section-title">个人资料</text>
+        <text class="login-optional">选填，可稍后完善</text>
+      </view>
+      <view class="avatar-nickname-row">
+        <view class="avatar-btn" bindtap="onChooseAvatarTap" aria-label="设置头像">
+          <image class="avatar-preview" src="{{avatarUrl}}" mode="aspectFill"></image>
+          <view class="avatar-edit-hint">+</view>
+        </view>
+        <view class="nickname-input-wrap">
+          <!-- <text class="nickname-label">昵称</text> -->
+          <input class="nickname-input" type="nickname" placeholder="请输入昵称" placeholder-class="nickname-placeholder" value="{{nickName}}" bindinput="onNicknameInput" maxlength="20" disabled="{{logging}}" />
+        </view>
+      </view>
+      <text class="login-method-hint">授权微信绑定的手机号，快捷完成登录</text>
+      <view class="agreement-check-row" bindtap="toggleAgreement">
+        <view class="agreement-checkbox {{agreedToTerms ? 'checked' : ''}}">
+          <text wx:if="{{agreedToTerms}}" class="check-mark">✓</text>
+        </view>
+        <view class="agreement-check-text">
+          <text>我已阅读并同意</text><text class="agreement-link" catchtap="showAgreement" data-type="user">《用户协议》</text><text>与</text><text class="agreement-link" catchtap="showAgreement" data-type="privacy">《隐私政策》</text>
+        </view>
+      </view>
+      <button class="login-btn" open-type="{{agreedToTerms ? 'getPhoneNumber' : ''}}" bindgetphonenumber="onGetPhoneNumber" disabled="{{logging || !agreedToTerms}}" loading="{{logging}}">{{logging ? '登录中…' : '微信手机号快捷登录'}}</button>
+      <text class="login-footer-note">手机号仅用于登录与账号验证</text>
+    </view>
+  </view>
+</view>
+
+<!-- 用户协议 / 隐私政策弹窗 -->
+<view class="agreement-modal" wx:if="{{showAgreementModal}}" bindtap="hideAgreement">
+  <view class="agreement-content" catchtap="stopPropagation">
+    <view class="agreement-header">
+      <text class="agreement-title">{{agreementTitle}}</text>
+      <text class="close-btn" bindtap="hideAgreement">×</text>
+    </view>
+    <scroll-view class="agreement-body" scroll-y="true" show-scrollbar="false">
+      <text class="agreement-paragraph">{{agreementContent}}</text>
+    </scroll-view>
+    <button class="agreement-confirm-btn" bindtap="hideAgreement">我已阅读并同意</button>
+  </view>
+</view>

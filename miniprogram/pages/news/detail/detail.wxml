@@ -5,8 +5,8 @@
     <!-- 导航栏 -->
     <view class="navbar">
       <view class="navbar-content">
-        <view class="back-btn" bindtap="goBack">
-          <text class="back-text">‹</text>
+        <view class="back-btn" bindtap="goBack" aria-role="button" aria-label="返回">
+          <view class="back-chevron" aria-hidden="true"></view>
         </view>
         <text class="navbar-title">资讯详情</text>
         <view class="navbar-placeholder"></view>
@@ -41,6 +41,7 @@
         <!-- 正文 -->
         <view class="news-body">
           <text class="content-text">{{newsDetail.content}}</text>
+          <article-supplement wx:if="{{newsDetail.supplement.length}}" blocks="{{newsDetail.supplement}}" />
         </view>
       </view>
 

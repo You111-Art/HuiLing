@@ -1,5 +1,6 @@
 <view class="page">
   <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <button wx:elif="{{needsLogin}}" bindtap="load">登录查看申请详情</button>
   <button wx:elif="{{failed}}" bindtap="load">加载失败，点击重试</button>
   <view wx:elif="{{!entry}}" class="empty">该记录已不存在或无法查看</view>
   <view wx:else class="card">
@@ -16,3 +17,4 @@
     </block>
   </view>
 </view>
+<phone-login wx:if="{{showLogin}}" bind:success="onLoginSuccess" bind:cancel="hideLoginModal" />

@@ -15,6 +15,8 @@ import java.time.LocalDateTime;
 public interface NewsRepository extends JpaRepository<News, Long> {
     
     String VISIBLE = "n.status = 'PUBLISHED' AND (n.publishTime IS NULL OR n.publishTime <= CURRENT_TIMESTAMP)";
+    String NON_POLICY_CATEGORY = "n.category NOT IN ('政策速递', '政策公告', '惠民政策', '惠企政策')";
+    String NEWS_ONLY = NON_POLICY_CATEGORY + " AND n.title NOT IN :policyTitles";
 
     @Query("SELECT n FROM News n WHERE " +
            "(:publicOnly = false OR (" + VISIBLE + ")) AND " +
@@ -22,7 +24,7 @@ public interface NewsRepository extends JpaRepository<News, Long> {
            "(n.category = :category OR " +
            "(:category = '政策公告' AND n.category = '政策速递') OR " +
            "(:category = '政策速递' AND n.category IN ('政策公告', '惠民政策', '惠企政策')) OR " +
-           "(:category <> '政策公告' AND n.category NOT IN ('政策速递', '惠民政策', '惠企政策') AND n.title IN :titles)) AND " +
+           "(:category <> '政策公告' AND " + NON_POLICY_CATEGORY + " AND n.title IN :titles)) AND " +
            "(:keyword = '' OR n.title LIKE %:keyword% OR n.summary LIKE %:keyword% OR n.content LIKE %:keyword%)")
     Page<News> findPolicies(@Param("category") String category, @Param("titles") java.util.List<String> titles,
                             @Param("keyword") String keyword, @Param("publicOnly") boolean publicOnly,
@@ -31,8 +33,8 @@ public interface NewsRepository extends JpaRepository<News, Long> {
     /**
      * 获取所有已发布新闻的分类（去重，按名称排序）
      */
-    @Query("SELECT DISTINCT n.category FROM News n WHERE " + VISIBLE + " ORDER BY n.category")
-    java.util.List<String> findDistinctCategories();
+    @Query("SELECT DISTINCT n.category FROM News n WHERE " + VISIBLE + " AND " + NEWS_ONLY + " ORDER BY n.category")
+    java.util.List<String> findDistinctCategories(@Param("policyTitles") java.util.List<String> policyTitles);
 
     /**
      * 根据分类查找新闻
@@ -91,12 +93,13 @@ public interface NewsRepository extends JpaRepository<News, Long> {
     /**
      * 综合搜索新闻
      */
-    @Query("SELECT n FROM News n WHERE " + VISIBLE + " AND " +
+    @Query("SELECT n FROM News n WHERE " + VISIBLE + " AND " + NEWS_ONLY + " AND " +
            "(:keyword IS NULL OR n.title LIKE %:keyword% OR n.content LIKE %:keyword% OR n.summary LIKE %:keyword%) AND " +
            "(:category IS NULL OR n.category = :category) AND " +
            "(:status IS NULL OR n.status = :status) AND " +
            "(:important IS NULL OR n.important = :important)")
     Page<News> searchNews(@Param("keyword") String keyword,
+                          @Param("policyTitles") java.util.List<String> policyTitles,
                           @Param("category") String category,
                           @Param("status") News.NewsStatus status,
                           @Param("important") Boolean important,
@@ -152,11 +155,12 @@ public interface NewsRepository extends JpaRepository<News, Long> {
     /**
      * 管理员综合搜索（支持关键字、分类、状态字符串）
      */
-    @Query("SELECT n FROM News n WHERE " +
+    @Query("SELECT n FROM News n WHERE " + NEWS_ONLY + " AND " +
            "(:keyword IS NULL OR n.title LIKE %:keyword% OR n.summary LIKE %:keyword%) AND " +
            "(:category IS NULL OR n.category = :category) AND " +
            "(:status IS NULL OR CAST(n.status AS string) = :status)")
     Page<News> adminSearch(@Param("keyword") String keyword,
+                           @Param("policyTitles") java.util.List<String> policyTitles,
                            @Param("category") String category,
                            @Param("status") String status,
                            Pageable pageable);

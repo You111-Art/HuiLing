@@ -1,4 +1,5 @@
 {
+  "usingComponents": { "article-supplement": "/components/article-supplement/article-supplement" },
   "navigationBarTitleText": "资讯详情",
   "navigationStyle": "custom",
   "enablePullDownRefresh": false,

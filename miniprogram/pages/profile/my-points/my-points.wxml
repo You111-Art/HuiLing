@@ -206,3 +206,4 @@
     </view>
   </scroll-view>
 </view>
+<phone-login wx:if="{{showLogin}}" bind:success="onLoginSuccess" bind:cancel="hideLoginModal" />

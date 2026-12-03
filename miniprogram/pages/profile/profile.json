@@ -1,5 +1,5 @@
 {
-  "usingComponents": {},
+  "usingComponents": { "phone-login": "/components/phone-login/phone-login" },
   "navigationBarTitleText": "个人中心",
   "navigationStyle": "custom",
   "navigationBarBackgroundColor": "#1296db",

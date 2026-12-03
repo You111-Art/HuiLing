@@ -30,6 +30,13 @@ export interface PageResult<T> {
 }
 
 export const userApi = {
+  pageSettings() {
+    return request<{ bannerImage: string }>({ url: '/profile/page-settings' })
+  },
+  savePageSettings(bannerImage: string) {
+    return request<void>({ url: '/admin/profile/page-settings', method: 'PUT', data: { bannerImage } })
+  },
+
   /** 当前登录用户资料 */
   profile() {
     return request<UserInfo>({ url: '/user/profile' })

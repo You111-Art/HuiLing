@@ -27,12 +27,12 @@
     "description": "安定零工宝"
   },
   {
-    "section": "功能模块",
-    "name": "智慧政务",
+    "section": "政务服务",
+    "name": "政府通讯录",
     "image": "/service-icons/daily-affairs.png",
     "appId": "",
-    "path": "/pages/services/smart-government/smart-government",
-    "description": "政策与部门通讯录"
+    "path": "/pages/services/directory/directory",
+    "description": "查询部门电话"
   },
   {
     "section": "民生服务",
@@ -48,13 +48,6 @@
     "image": "/service-icons/legal.png",
     "appId": "",
     "path": "/pages/services/legal/legal"
-  },
-  {
-    "section": "政务服务",
-    "name": "政府通讯录",
-    "image": "/service-icons/daily-affairs.png",
-    "appId": "",
-    "path": "/pages/services/directory/directory"
   },
   {
     "section": "政务服务",

@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS `news` (
     `title`         VARCHAR(200)  NOT NULL COMMENT '标题',
     `summary`       TEXT          DEFAULT NULL COMMENT '摘要',
     `content`       LONGTEXT      NOT NULL COMMENT '正文',
+    `supplement`    LONGTEXT      COMMENT '副文本图文段落',
     `image`         VARCHAR(500)  DEFAULT NULL COMMENT '封面图',
     `category`      VARCHAR(50)   NOT NULL COMMENT '分类',
     `author`        VARCHAR(50)   DEFAULT NULL COMMENT '作者',

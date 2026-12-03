@@ -1,8 +1,7 @@
 <view class="page">
   <view class="masthead">
-    <image class="section-photo" src="/images/home/news-banner.jpg" mode="aspectFill" aria-hidden="true" />
-    <view class="section-shade"></view>
-    <text class="masthead-title">动态资讯</text>
+    <image class="section-photo" src="{{bannerImage}}" mode="aspectFill" aria-hidden="true"
+           data-path="bannerImage" data-src="{{bannerImage}}" data-fallback="/images/home/news-banner.jpg" binderror="onImageError" />
     <view class="search-box">
       <image class="search-icon" src="/images/search.png" mode="aspectFit" />
       <input class="search-input" placeholder="搜索新闻资讯" placeholder-class="search-placeholder"
@@ -11,24 +10,28 @@
   </view>
   <scroll-view class="category-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
     <view class="category-list">
-      <view class="category-item {{currentCategory === index ? 'active' : ''}}"
-            wx:for="{{categories}}" wx:key="*this" data-index="{{index}}" bindtap="onCategoryTap">{{item}}</view>
+      <view class="category-item {{currentCategory === item.source ? 'active' : ''}}"
+            wx:for="{{categories}}" wx:key="source" data-source="{{item.source}}" bindtap="onCategoryTap">{{item.label}}</view>
     </view>
   </scroll-view>
   <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false" bindscrolltolower="onLoadMore">
     <view class="news-list" wx:if="{{newsList.length}}">
       <view class="news-card" wx:for="{{newsList}}" wx:key="id"
             bindtap="onNewsTap" data-id="{{item.id}}">
-        <view class="news-labels" wx:if="{{item.isTop || item.category}}">
-          <text wx:if="{{item.isTop}}" class="top-badge">置顶</text>
-          <text wx:if="{{item.category}}" class="category-name">{{item.category}}</text>
+        <view class="news-text">
+          <view class="news-labels" wx:if="{{item.isTop || item.category}}">
+            <text wx:if="{{item.isTop}}" class="top-badge">置顶</text>
+            <text wx:if="{{item.category}}" class="category-name">{{item.category}}</text>
+          </view>
+          <text class="news-title">{{item.title}}</text>
+          <text wx:if="{{item.summary}}" class="news-summary">{{item.summary}}</text>
+          <view class="news-meta" wx:if="{{item.source || item.time}}">
+            <text wx:if="{{item.source}}">{{item.source}}</text>
+            <text wx:if="{{item.time}}">{{item.time}}</text>
+          </view>
         </view>
-        <text class="news-title">{{item.title}}</text>
-        <text wx:if="{{item.summary}}" class="news-summary">{{item.summary}}</text>
-        <view class="news-meta" wx:if="{{item.source || item.time}}">
-          <text wx:if="{{item.source}}">{{item.source}}</text>
-          <text wx:if="{{item.time}}">{{item.time}}</text>
-        </view>
+        <image wx:if="{{item.image}}" class="news-cover" src="{{item.image}}" mode="aspectFill" lazy-load
+               data-list="newsList" data-index="{{index}}" data-src="{{item.image}}" data-hide-on-error="{{true}}" binderror="onImageError" />
       </view>
     </view>
     <view class="load-state" wx:if="{{loading}}">正在加载资讯…</view>

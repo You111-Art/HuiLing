@@ -27,11 +27,12 @@
           allow-clear
           @change="fetch"
         >
-          <a-select-option v-for="c in (policyMode ? policyCategories : categories)" :key="c" :value="c">{{ c }}</a-select-option>
+          <a-select-option v-for="c in filterOptions" :key="c.value" :value="c.value">{{ c.label }}</a-select-option>
         </a-select>
         <a-button @click="resetQuery">重置</a-button>
       </div>
       <a-space>
+        <a-button v-if="!policyMode" @click="settingsOpen = true">管理分类与横幅</a-button>
         <a-button :loading="loading" @click="fetch">
           <template #icon><ReloadOutlined /></template>
           刷新
@@ -106,12 +107,16 @@
       </template>
     </a-table>
 
+    <NewsPageSettings v-if="!policyMode && settingsOpen" :sources="publishedCategories"
+                      @saved="loadCategories" @close="settingsOpen = false" />
+
     <!-- 新增/编辑 弹窗 -->
     <a-modal
       v-model:open="editVisible"
       :title="(editForm.id ? '编辑' : '新增') + itemName"
       width="800px"
       :confirm-loading="submitting"
+      :ok-button-props="{ disabled: uploadingSupplement || uploadingCover }"
       :mask-closable="false"
       @ok="submit"
       @cancel="editVisible = false"
@@ -126,10 +131,9 @@
 
           <a-col :span="8">
             <a-form-item label="分类" name="category">
-              <a-select v-if="policyMode" v-model:value="editForm.category" placeholder="请选择政策分类">
-                <a-select-option v-for="c in policyCategories" :key="c" :value="c">{{ c }}</a-select-option>
-              </a-select>
-              <a-input v-else v-model:value="editForm.category" placeholder="如：政策 / 新闻 / 活动" />
+              <a-select v-model:value="editForm.category" :options="categoryOptions"
+                        :loading="loadingCategories" placeholder="请选择分类"
+                        not-found-content="暂无可选分类，请先在「管理分类与横幅」中添加" />
             </a-form-item>
           </a-col>
 
@@ -152,8 +156,10 @@
           </a-col>
 
           <a-col :span="12">
-            <a-form-item label="封面图">
-              <ImageUploader v-model="editForm.image" category="news" hint="上传封面&#10;≤5MB" />
+            <a-form-item :label="policyMode ? '政策列表右侧配图' : '资讯列表右侧配图'"
+                         extra="建议使用 4:3 横图，上传时自动压缩至 150 KB 以内。">
+              <ImageUploader v-if="editVisible" v-model="editForm.image" :category="policyMode ? 'policy-covers' : 'news-covers'"
+                             hint="上传封面&#10;≤5MB" @uploading="uploadingCover = $event" />
             </a-form-item>
           </a-col>
 
@@ -190,6 +196,10 @@
               </div>
             </a-form-item>
           </a-col>
+          <a-col :span="24">
+            <ArticleSupplement v-if="editVisible" category="news" :initial="editForm.supplement"
+                               @change="editForm.supplement = $event" @uploading="uploadingSupplement = $event" />
+          </a-col>
         </a-row>
       </a-form>
     </a-modal>
@@ -201,19 +211,35 @@ import { reactive, ref, onMounted, computed } from 'vue'
 import { PlusOutlined, ReloadOutlined, DownOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import type { FormInstance, Rule } from 'ant-design-vue/es/form'
-import { newsApi, type News } from '@/api/news'
+import { newsApi, type News, type NewsPageCategory } from '@/api/news'
 import { NewsStatusMap } from '@/utils/enum'
 import { formatDateTime, buildImageUrl } from '@/utils/format'
 import dayjs from 'dayjs'
 import ImageUploader from '@/components/ImageUploader.vue'
+import ArticleSupplement from '@/components/ArticleSupplement.vue'
+import NewsPageSettings from './NewsPageSettings.vue'
 
 const props = defineProps<{ policyMode?: boolean }>()
 const policyCategories = ['惠民政策', '惠企政策', '政策公告']
 const itemName = computed(() => props.policyMode ? '政策' : '新闻')
 const loading = ref(false)
 const list = ref<News[]>([])
-const categories = ref<string[]>([])
+const categories = ref<NewsPageCategory[]>([])
+const publishedCategories = ref<string[]>([])
+const loadingCategories = ref(false)
+let categoryVersion = 0
+const categoryOptions = computed(() => props.policyMode
+  ? policyCategories.map(value => ({ value, label: value }))
+  : categories.value.map(({ source, label }) => ({ value: source, label })))
+const filterOptions = computed(() => {
+  if (props.policyMode) return categoryOptions.value
+  const known = new Set(categoryOptions.value.map(c => c.value))
+  return [...categoryOptions.value, ...publishedCategories.value.filter(c => !known.has(c)).map(value => ({ value, label: value }))]
+})
+const settingsOpen = ref(false)
 const submitting = ref(false)
+const uploadingSupplement = ref(false)
+const uploadingCover = ref(false)
 const editVisible = ref(false)
 const formRef = ref<FormInstance>()
 
@@ -246,7 +272,7 @@ const editForm = reactive<Partial<News>>({
 
 const rules: Record<string, Rule[]> = {
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
-  category: [{ required: true, message: '请输入分类', trigger: 'blur' }],
+  category: [{ required: true, message: '请选择已有分类', trigger: 'change' }],
   content: [{ required: true, message: '请输入正文内容', trigger: 'blur' }],
   status: [{ required: true, message: '请选择状态' }]
 }
@@ -303,13 +329,17 @@ function onTableChange(p: { current: number; pageSize: number }) {
 // ---------- CRUD ----------
 
 function openCreate() {
+  uploadingCover.value = false
+  uploadingSupplement.value = false
+  if (!props.policyMode) loadCategories()
   Object.assign(editForm, {
     id: undefined,
     title: '',
     summary: '',
     content: '',
+    supplement: [],
     image: '',
-    category: props.policyMode ? '惠民政策' : '',
+    category: props.policyMode ? '惠民政策' : undefined,
     publishTime: undefined,
     author: '',
     source: '',
@@ -321,11 +351,15 @@ function openCreate() {
 }
 
 function openEdit(record: News) {
+  uploadingCover.value = false
+  uploadingSupplement.value = false
+  if (!props.policyMode) loadCategories()
   Object.assign(editForm, {
     id: record.id,
     title: record.title,
     summary: record.summary,
     content: record.content,
+    supplement: record.supplement || [],
     image: record.image,
     category: props.policyMode && !policyCategories.includes(record.category || '') ? undefined : record.category,
     publishTime: record.publishTime ? dayjs(record.publishTime).format('YYYY-MM-DDTHH:mm:ss') : undefined,
@@ -339,6 +373,7 @@ function openEdit(record: News) {
 }
 
 async function submit() {
+  if (submitting.value || uploadingSupplement.value || uploadingCover.value) return
   try {
     await formRef.value?.validate()
   } catch {
@@ -350,6 +385,7 @@ async function submit() {
       title: editForm.title,
       summary: editForm.summary,
       content: editForm.content,
+      supplement: editForm.supplement,
       image: editForm.image,
       category: editForm.category,
       author: editForm.author,
@@ -359,15 +395,19 @@ async function submit() {
       important: editForm.important
     }
     if (editForm.id) {
-      await newsApi.update(editForm.id, payload)
+      await newsApi.update(editForm.id, payload, props.policyMode)
       message.success('更新成功')
     } else {
-      await newsApi.create(payload)
+      await newsApi.create(payload, props.policyMode)
       message.success('创建成功')
     }
     editVisible.value = false
     fetch()
   } catch (e: unknown) {
+    if (!props.policyMode && (e as Error).message === '请选择已有分类') {
+      await loadCategories()
+      if (!categories.value.some(c => c.source === editForm.category)) editForm.category = undefined
+    }
     message.error((e as Error).message || '保存失败')
   } finally {
     submitting.value = false
@@ -404,11 +444,22 @@ async function removeNews(record: News) {
   }
 }
 
-onMounted(async () => {
+async function loadCategories() {
+  const version = ++categoryVersion
+  loadingCategories.value = true
   try {
-    if (!props.policyMode) categories.value = await newsApi.categories()
+    const settings = await newsApi.pageSettings()
+    if (version === categoryVersion) categories.value = settings.categories
   } catch {
-    /* ignore */
+    if (version === categoryVersion) categories.value = []
+  } finally {
+    if (version === categoryVersion) loadingCategories.value = false
+  }
+}
+onMounted(() => {
+  if (!props.policyMode) {
+    loadCategories()
+    newsApi.categories().then(items => { publishedCategories.value = items }).catch(() => {})
   }
   fetch()
 })

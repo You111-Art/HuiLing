@@ -1,1 +1,4 @@
-{"navigationBarTitleText":"招商服务"}
+{
+  "navigationBarTitleText": "招商服务",
+  "usingComponents": { "article-supplement": "/components/article-supplement/article-supplement" }
+}

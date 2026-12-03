@@ -116,6 +116,13 @@ public class IndustryController {
             m.mainTasks.trim(),m.availability,machineId,m.version));
     }
 
+    @DeleteMapping("/admin/industry/machines/{machineId}")
+    public ApiResponse<?> deleteMachine(@PathVariable long machineId, @RequestParam long version,
+                                       @RequestHeader("Authorization") String token, @RequestAttribute("userId") Long id) {
+        admin(token,id,true);
+        return result(jdbc.update("DELETE FROM industry_machine WHERE id=? AND version=?", machineId, version));
+    }
+
     @GetMapping("/admin/industry")
     public ApiResponse<?> all(@RequestHeader("Authorization") String token,@RequestAttribute("userId") Long id) {
         admin(token,id,false);

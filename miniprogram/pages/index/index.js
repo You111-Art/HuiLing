@@ -2,11 +2,14 @@ const miniProgramLinks = require('../../utils/mini-program-links')
 const http = require('../../utils/http')
 const { imageUrl, onImageError } = require('../../utils/image')
 
+const latestPolicyLimit = 6
+const buttonRefreshInterval = 30000
+
 const services = [
   { name: '社会治理', key: '功能模块:社会治理', icon: 'legal', group: 'core', desc: '民生诉求', targetType: 'mini' },
   { name: '惠民服务', key: '功能模块:惠民服务', icon: 'housekeeping', group: 'core', desc: '飞鸟e家', targetType: 'mini' },
   { name: '数字劳务', key: '功能模块:数字劳务', icon: 'recruitment', group: 'core', desc: '安定零工宝', targetType: 'mini' },
-  { name: '智慧政务', key: '功能模块:智慧政务', icon: 'daily-affairs', group: 'core', desc: '政策与部门通讯录', path: 'services/smart-government/smart-government' },
+  { name: '政府通讯录', key: '政务服务:政府通讯录', icon: 'daily-affairs', group: 'core', desc: '查询部门电话', path: 'services/directory/directory' },
   { name: '产业发展', key: '民生服务:产业发展', icon: 'township', group: 'core', desc: '供需、农技与品牌', path: 'services/industry/industry' },
   { name: '招商服务', key: '政务服务:招商服务', icon: 'venue-booking', group: 'core', desc: '招商政策与咨询', path: 'services/investment/investment' },
   { name: '甘快办', key: '政务服务:甘快办', icon: 'daily-affairs', group: 'quick', appId: 'wx0c420300ea704fe7', required: true },
@@ -22,7 +25,6 @@ const services = [
   { name: '三馆预约', key: '文化教育:三馆预约', icon: 'venue-booking', group: 'extra', path: 'services/venue-booking/venue-booking' },
   { name: '招聘公告', id: 'recruitment-notice', icon: 'recruitment', group: 'extra', desc: '凤城人力资源报名入口', path: 'http://www.adsdic.com/', targetType: 'web' },
   { name: '政策速递', key: '政务服务:智慧政策', icon: 'news-active', group: 'policy', desc: '惠民政策与惠企政策', path: 'services/smart-policy/smart-policy' },
-  { name: '政府通讯录', key: '政务服务:政府通讯录', icon: 'daily-affairs', group: 'policy', path: 'services/directory/directory' },
   { name: '动态资讯', id: 'local-news', icon: 'news-active', group: 'news', path: 'news/news' },
 ]
 
@@ -30,27 +32,22 @@ const aliases = { 实时公交: '公交查询', 客运停车: '客运中心', �
 const legacyKeys = {
   '便民服务:法律咨询': '政务服务:法律咨询'
 }
-const appIdPattern = /^wx[0-9a-f]{16}$/i
-function isMiniProgram(button) {
-  return button && (!button.targetType || button.targetType === 'mini') &&
-    (appIdPattern.test(button.appId) || miniProgramLinks.isShortLink(button.path))
-}
-
-function getBuiltinEntry(service, saved) {
+function getBuiltinEntry(service, saved, configLoaded) {
   const fixed = service.group === 'core' || service.required
   if (saved?.deleted) return null
   const targetType = service.targetType || (service.appId ? 'mini' : 'internal')
   const fallback = { name: service.name, targetType, appId: service.appId || '', path: targetType === 'internal' && service.path ? 'pages/' + service.path : service.path || '' }
-  const useSavedTarget = saved && (!fixed || (targetType === 'mini' && isMiniProgram(saved)))
+  fallback.opensMiniProgram = Boolean(miniProgramLinks.miniProgramTarget(fallback))
   const legacyName = service.key?.split(':')[1]
   return {
     id: service.key || service.id,
     name: fixed || aliases[legacyName] ? service.name : saved?.name || service.name,
     sourceName: legacyName || '',
     desc: saved?.description ?? service.desc ?? '',
-    icon: saved ? saved.imageUrl : '/images/' + service.icon + '.png',
-    button: useSavedTarget ? saved : fallback,
-    useLinkPath: !useSavedTarget && Boolean(service.appId)
+    backgroundImage: saved?.backgroundImage ? imageUrl(saved.backgroundImage) : '',
+    icon: saved ? saved.imageUrl : (configLoaded ? '/images/' + service.icon + '.png' : ''),
+    button: saved || fallback,
+    useLinkPath: !saved && Boolean(service.appId)
   }
 }
 
@@ -62,36 +59,43 @@ function customGroup(section, name) {
   return 'extra'
 }
 
-function buildHome(builtinButtons = {}, customButtons = {}) {
+function buildHome(builtinButtons = null, customButtons = {}, priorities = {}) {
   const groups = { core: [], quick: [], extra: [], policy: [], news: [] }
   const ads = []
   services.forEach(service => {
-    const override = builtinButtons[service.key]
+    const override = builtinButtons?.[service.key]
     const legacyKey = legacyKeys[service.key]
     const entry = override?.deleted && legacyKey
-      ? getBuiltinEntry({ ...service, key: legacyKey }, builtinButtons[legacyKey])
-      : getBuiltinEntry(service, override)
+      ? getBuiltinEntry({ ...service, key: legacyKey }, builtinButtons[legacyKey], true)
+      : getBuiltinEntry(service, override, Boolean(builtinButtons))
     if (entry) groups[service.group].push(entry)
   })
-  const defaultAd = builtinButtons['首页广告位:垠上鲜']
-  if (isMiniProgram(defaultAd)) ads.push(defaultAd)
+  const defaultAd = builtinButtons?.['首页广告位:垠上鲜']
+  if (defaultAd && !defaultAd.deleted) ads.push(defaultAd)
 
   Object.keys(customButtons).forEach(section => {
     customButtons[section].forEach(button => {
-      if (section === '首页广告位' && isMiniProgram(button)) {
+      if (section === '首页广告位') {
         ads.push(button)
         return
       }
       const name = section === '功能模块' ? button.name : aliases[button.name] || button.name
-      const entry = { id: 'custom-' + button.id, name, desc: button.description || '', icon: button.imageUrl, button }
-      const group = section === '首页广告位' ? 'extra' : customGroup(section, name)
+      const entry = { id: 'custom-' + button.id, name, desc: button.description || '', icon: button.imageUrl,
+        backgroundImage: button.backgroundImage ? imageUrl(button.backgroundImage) : '', button }
+      const group = customGroup(section, name)
       const index = group === 'quick' ? groups.quick.findIndex(item => item.name === name) : -1
       if (index < 0) groups[group].push(entry)
-      else if (!['甘快办', '菜鸟速递'].includes(name) || isMiniProgram(button)) groups.quick[index] = entry
-      else groups.extra.push(entry)
+      else groups.quick[index] = entry
     })
   })
-  return { groups, ads: ads.map(ad => ({ ...ad, fallbackSrc: bundledHomeImage(ad.imageUrl) })) }
+  const priority = key => priorities[key] ?? 100
+  for (const entries of Object.values(groups)) {
+    entries.sort((a, b) => priority(a.id) - priority(b.id))
+  }
+  const adPriority = ad => priority(ad.builtinKey || 'custom-' + ad.id)
+  ads.sort((a, b) => adPriority(a) - adPriority(b))
+  const policyEntry = groups.policy.find(entry => entry.id === '政务服务:智慧政策')
+  return { groups, policyEntry: policyEntry || null, ads: ads.map(ad => ({ ...ad, fallbackSrc: bundledHomeImage(ad.imageUrl) })) }
 }
 
 // 只为已随包提供原图副本的资源兜底，管理员新上传的内容仍使用自己的地址。
@@ -120,8 +124,9 @@ Component({
   data: {
     ...buildHome(),
     contentSections: miniProgramLinks.contentSections(),
-    builtinButtons: {},
+    builtinButtons: null,
     customButtons: {},
+    buttonPriorities: {},
     otherSectionHidden: false,
     buttonLoadFailed: false,
     refresherTriggered: false,
@@ -129,20 +134,24 @@ Component({
     showSearchResults: false,
     searchResults: [],
     carouselImages: fallbackBanners,
-    policyItems: [],
-    localNewsItems: [],
+    latestPolicies: [],
+    policyState: 'loading',
     searchTop: 24,
     searchRight: 104,
     searchHeight: 32
   },
 
   observers: {
-    'builtinButtons, customButtons': function (builtin, custom) {
-      this.setData(buildHome(builtin, custom))
+    'builtinButtons, customButtons, buttonPriorities': function (builtin, custom, priorities) {
+      this.setData(buildHome(builtin, custom, priorities))
     }
   },
 
   lifetimes: {
+    detached() {
+      clearInterval(this.buttonRefreshTimer)
+      this.buttonLoadVersion = (this.buttonLoadVersion || 0) + 1
+    },
     attached() {
       const capsule = wx.getMenuButtonBoundingClientRect()
       const { windowWidth } = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
@@ -154,7 +163,15 @@ Component({
   },
 
   methods: {
-    onShow() { this.refreshButtons() },
+    onShow() {
+      this.refreshButtons()
+      this.loadLatestPolicies()
+      clearInterval(this.buttonRefreshTimer)
+      this.buttonRefreshTimer = setInterval(() => miniProgramLinks.loadButtons(this, true), buttonRefreshInterval)
+    },
+    onHide() {
+      clearInterval(this.buttonRefreshTimer)
+    },
     onAppButtonTap() {},
     onLaunchAppError: miniProgramLinks.showAppUnavailable,
     onCustomButtonTap: miniProgramLinks.openButton,
@@ -168,28 +185,39 @@ Component({
     async loadHomeContent() {
       const version = (this.contentVersion || 0) + 1
       this.contentVersion = version
-      const load = async (path, query, field, select) => {
-        try {
-          const result = await http.get(path, query)
-          if (result?.success && this.contentVersion === version) {
-            const items = select(result.data)
-            if (items) this.setData({ [field]: items })
-          }
-        } catch (error) {
-          console.warn('首页内容加载失败', path, error)
-        }
-      }
-      const articles = data => Array.isArray(data?.content) ? data.content.map(({ id, title }) => ({ id, title })) : null
-      await Promise.all([
-        load('/home/banners', {}, 'carouselImages', data => Array.isArray(data)
-          ? (data.length ? data.map(({ id, title, image, linkUrl, link_url }) => {
+      try {
+        const result = await http.get('/home/banners', {})
+        if (result?.success && this.contentVersion === version && Array.isArray(result.data)) {
+          const carouselImages = result.data.map(({ id, title, image, linkUrl, link_url }) => {
             const url = imageUrl(image)
             return { id, title, url, fallbackSrc: bundledHomeImage(url), linkUrl: linkUrl || link_url }
-          }) : fallbackBanners)
-          : null),
-        load('/news/policies', { size: 2 }, 'policyItems', articles),
-        load('/news/published', { size: 2 }, 'localNewsItems', articles)
-      ])
+          })
+          this.setData({ carouselImages: carouselImages.length ? carouselImages : fallbackBanners })
+        }
+      } catch (error) {
+        console.warn('首页轮播图加载失败', error)
+      }
+    },
+
+    async loadLatestPolicies() {
+      const version = (this.policyVersion || 0) + 1
+      this.policyVersion = version
+      this.setData({ policyState: 'loading' })
+      try {
+        const result = await http.get('/news/policies', { category: '政策速递', page: 0, size: latestPolicyLimit })
+        if (version !== this.policyVersion) return
+        if (!result?.success || !Array.isArray(result.data?.content)) throw new Error('政策列表加载失败')
+        const latestPolicies = result.data.content.slice(0, latestPolicyLimit).map(({ id, title, publishTime }) => ({
+          id, title, date: String(publishTime || '').slice(0, 10)
+        }))
+        this.setData({ latestPolicies, policyState: 'ready' })
+      } catch {
+        if (version === this.policyVersion) this.setData({ policyState: 'error' })
+      }
+    },
+
+    onPolicyTap(event) {
+      wx.navigateTo({ url: '/pages/news/detail/detail?id=' + encodeURIComponent(event.currentTarget.dataset.id) })
     },
 
     onCarouselTap(event) {
@@ -210,14 +238,7 @@ Component({
       if (button.targetType === 'mini' && !button.appId && !miniProgramLinks.isShortLink(button.path)) {
         return wx.showToast({ title: (item.desc || item.name) + '暂未开放', icon: 'none' })
       }
-      if (!button.appId && !button.path) {
-        return wx.showToast({ title: '该服务暂未开通', icon: 'none' })
-      }
       this.openDestination(useLinkPath ? { ...button, path: miniProgramLinks.pathFor(button.appId) } : button)
-    },
-
-    onArticleTap(event) {
-      this.openDestination({ targetType: 'internal', path: 'pages/news/detail/detail?id=' + encodeURIComponent(event.currentTarget.dataset.id) })
     },
 
     onSearchInput(event) {
@@ -253,7 +274,7 @@ Component({
       if (this.data.refresherTriggered) return
       this.setData({ refresherTriggered: true })
       try {
-        await Promise.all([this.refreshButtons(), this.loadHomeContent()])
+        await Promise.all([this.refreshButtons(), this.loadHomeContent(), this.loadLatestPolicies()])
       } finally {
         this.setData({ refresherTriggered: false })
       }

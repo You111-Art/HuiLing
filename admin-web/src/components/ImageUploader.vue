@@ -32,6 +32,9 @@
         </template>
       </div>
     </a-upload>
+    <div v-if="showDimensions && dimensions && (uploading || modelValue)" class="dimension-hint">
+      {{ dimensions }}
+    </div>
 
     <!-- 图片预览弹窗 -->
     <a-modal
@@ -73,6 +76,7 @@ const props = withDefaults(
     maxSize?: number
     /** 上传区域提示文字 */
     hint?: string
+    showDimensions?: boolean
     /** 图片 alt 文字 */
     alt?: string
   }>(),
@@ -95,6 +99,7 @@ const emit = defineEmits<{
 
 const uploading = ref(false)
 const previewVisible = ref(false)
+const dimensions = ref('')
 
 const previewSrc = computed(() => buildImageUrl(props.modelValue))
 
@@ -113,10 +118,15 @@ function beforeUpload(file: File): boolean {
 }
 
 async function customRequest({ file }: { file: File }) {
+  dimensions.value = ''
   uploading.value = true
   emit('uploading', true)
   try {
-    const result = await imageApi.upload(file, props.category)
+    const result = await imageApi.upload(file, props.category, ({ originalWidth, originalHeight, width, height }) => {
+      if (props.showDimensions) {
+        dimensions.value = `原图 ${originalWidth} × ${originalHeight} px，上传尺寸 ${width} × ${height} px（宽 × 高）`
+      }
+    })
     emit('update:modelValue', result.relativePath)
     emit('uploaded', {
       relativePath: result.relativePath,
@@ -137,6 +147,7 @@ function handlePreview() {
 }
 
 function handleRemove() {
+  dimensions.value = ''
   emit('update:modelValue', '')
   emit('remove')
 }
@@ -150,6 +161,12 @@ function onImgError(e: Event) {
 <style scoped>
 .image-uploader {
   display: inline-block;
+}
+
+.dimension-hint {
+  margin-top: 6px;
+  color: #595959;
+  font-size: 12px;
 }
 
 .preview-wrap {

@@ -9,7 +9,14 @@
     <a-table row-key="id" :columns="columns" :data-source="filtered" :loading="loading" :scroll="{x:900}">
       <template #bodyCell="{column,record}">
         <a-tag v-if="column.dataIndex === 'availability'" :color="record.availability === '占用中' ? 'orange' : 'green'">{{record.availability}}</a-tag>
-        <a-button v-if="column.key === 'actions'" size="small" @click="edit(record)">编辑</a-button>
+        <a-space v-if="column.key === 'actions'">
+          <a-button size="small" :disabled="deletingId === record.id" @click="edit(record)">编辑</a-button>
+          <a-popconfirm :title="'确认从农机台账删除「' + record.name + '」？'" ok-text="删除" cancel-text="取消"
+                        ok-type="danger" @confirm="remove(record)">
+            <a-button size="small" danger :disabled="deletingId !== null && deletingId !== record.id"
+                      :loading="deletingId === record.id">删除</a-button>
+          </a-popconfirm>
+        </a-space>
       </template>
     </a-table>
     <a-modal v-model:open="open" :title="form.id ? '编辑农机' : '新增农机'" :confirm-loading="saving" @ok="save">
@@ -36,11 +43,12 @@ type Machine = ReturnType<typeof blank>
 const columns = [
   {title:'农机名称',dataIndex:'name'}, {title:'所属单位',dataIndex:'organization'},
   {title:'使用地区范围',dataIndex:'serviceArea'}, {title:'主要使用事项',dataIndex:'mainTasks',ellipsis:true},
-  {title:'使用状态',dataIndex:'availability'}, {title:'操作',key:'actions'}
+  {title:'使用状态',dataIndex:'availability'}, {title:'操作',key:'actions',width:132,fixed:'right' as const}
 ]
 const rows = ref<Machine[]>([]), form = ref(blank())
 const query = ref(''), availability = ref<string>()
 const loading = ref(false), saving = ref(false), open = ref(false)
+const deletingId = ref<number | null>(null)
 const filtered = computed(() => rows.value.filter(m =>
   (!availability.value || m.availability === availability.value) &&
   [m.name,m.organization,m.serviceArea,m.mainTasks].some(value => value.includes(query.value.trim()))
@@ -75,6 +83,20 @@ async function save() {
     await load()
   } finally {
     saving.value = false
+  }
+}
+async function remove(machine: Machine) {
+  if (deletingId.value !== null) return
+  deletingId.value = machine.id
+  try {
+    await request({ url: endpoint + '/' + machine.id, method: 'DELETE', params: { version: machine.version } })
+    rows.value = rows.value.filter(row => row.id !== machine.id)
+    message.success('农机已删除')
+  } catch {
+    // 请求层会显示失败原因，重新读取可能已被其他管理员修改的记录。
+  } finally {
+    deletingId.value = null
+    await load()
   }
 }
 onMounted(load)

@@ -212,7 +212,7 @@ const columns = [
 ]
 
 const filteredList = computed(() => {
-  let data = allList.value
+  let data = allList.value  
   if (query.keyword) {
     const kw = query.keyword.toLowerCase()
     data = data.filter(t =>

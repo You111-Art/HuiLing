@@ -2,6 +2,8 @@
   "pages": [
     "pages/index/index",
     "pages/profile/profile",
+    "pages/profile/about/about",
+    "pages/login/login",
     "pages/profile/help-center/help-center",
     "pages/profile/help-center/detail",
     "pages/profile/notifications/list",
@@ -33,6 +35,7 @@
     "pages/news/detail/detail",
     "pages/logs/logs"
   ],
+  "usingComponents": { "phone-login": "/components/phone-login/phone-login" },
   "tabBar": {
     "color": "#7A7E83",
     "selectedColor": "#1296db",

@@ -1,9 +1,11 @@
 const http = require('../../../utils/request')
+const { loginDialog, requireLogin, loginOptions } = require('../../../utils/service-login')
 const { imageUrl, onImageError } = require('../../../utils/image')
 const tabs = ['农产品供需', '农技指导', '农机调度', '企业品牌']
 const emptyForm = () => ({ title: '', details: '', location: '', phone: '', workDate: '' })
 
 Page({
+  ...loginDialog,
   onImageError,
   openDetail(e) {
     const id = e.currentTarget.dataset.id
@@ -16,7 +18,8 @@ Page({
     this.load()
     clearInterval(this.refreshTimer)
     this.refreshTimer = setInterval(() => {
-      if (!this.data.loading && !this.data.writing && !this.data.entry && !this.refreshing) {
+      const viewingInventory = this.data.tab === 2 && this.data.inventory
+      if (!this.data.loading && !this.data.writing && (!this.data.entry || viewingInventory) && !this.refreshing) {
         this.refreshing = true
         this.load(true).finally(() => { this.refreshing = false })
       }
@@ -31,16 +34,26 @@ Page({
     const inventory = machine && this.data.inventory
     if (background !== true) this.setData({ loading: true, failed: false })
     try {
-      const rows = inventory ? (await http.get('/home/industry/machines')).map(m => ({
-        id: m.id, kind: '农机调度', title: m.name, summary: m.organization + ' · ' + m.availability,
-        organization: m.organization, availability: m.availability, location: m.serviceArea, details: m.mainTasks
-      })) : machine && !wx.getStorageSync('token') ? [] :
-        await http.get(machine ? '/industry/machines' : '/home/industry')
+      let rows = []
+      if (inventory) {
+        rows = (await http.get('/home/industry/machines')).map(m => ({
+          id: m.id, kind: '农机调度', title: m.name, summary: m.organization + ' · ' + m.availability,
+          organization: m.organization, availability: m.availability, location: m.serviceArea, details: m.mainTasks
+        }))
+      } else if (!machine) {
+        rows = await http.get('/home/industry')
+      } else if (wx.getStorageSync('token')) {
+        rows = await http.get('/industry/machines', {}, loginOptions(this, () => revision === this.revision))
+      }
       if (revision === this.revision) {
-        this.setData({ failed: false, rows: rows.map(row => row.kind === '企业品牌' && row.imageUrl
+        const detail = inventory && this.data.entry
+          ? { entry: rows.find(row => row.id === this.data.entry.id) || null }
+          : {}
+        this.setData({ ...detail, failed: false, rows: rows.map(row => row.kind === '企业品牌' && row.imageUrl
           ? { ...row, image: imageUrl(row.imageUrl) }
           : row) })
         this.filter()
+        if (detail.entry === null) wx.showToast({ title: '该农机已从台账移除', icon: 'none' })
       }
     } catch (error) {
       if (revision === this.revision && background !== true) this.setData({ failed: true, visible: [] })
@@ -62,14 +75,18 @@ Page({
   },
   search(e) { this.setData({ keyword: e.detail.value }); this.filter() },
   switchMachines(e) {
-    this.setData({ inventory: e.currentTarget.dataset.view === 'inventory', rows: [], visible: [], keyword: '', writing: false })
+    const inventory = e.currentTarget.dataset.view === 'inventory'
+    const next = { inventory, rows: [], visible: [], keyword: '', writing: false }
+    if (!inventory && !requireLogin(this, () => this.switchMachines(e))) return
+    this.setData(next)
     this.load()
   },
   selectKind(e) { this.setData({ kind: Number(e.currentTarget.dataset.i) }); this.filter() },
   toggleForm() {
     if (this.data.saving) return
-    if (!wx.getStorageSync('token')) return wx.showToast({ title: '请先到“我的”登录', icon: 'none' })
-    this.setData({ writing: !this.data.writing, form: emptyForm(), publishKind: 0 })
+    const next = { writing: !this.data.writing, form: emptyForm(), publishKind: 0 }
+    if (next.writing && !requireLogin(this, () => this.setData(next))) return
+    this.setData(next)
   },
   editMachineDetails() {
     this.setData({ editorOpen: true, detailsDraft: this.data.form.details })
@@ -82,7 +99,7 @@ Page({
   input(e) { this.setData({ ['form.' + e.currentTarget.dataset.key]: e.detail.value }) },
   publishType(e) { this.setData({ publishKind: Number(e.detail.value) }) },
   async submit() {
-    if (this.data.saving) return
+    if (this.data.saving || !requireLogin(this)) return
     const { tab, form, publishKind } = this.data
     const machine = tab === 2
     if (![form.title,form.details,form.location].every(v => v.trim()) ||
@@ -91,7 +108,7 @@ Page({
     }
     this.setData({ saving: true })
     try {
-      await http.post('/industry', { ...form, kind: machine ? '农机调度' : ['供应','求购'][publishKind], workDate: machine ? form.workDate : null })
+      await http.post('/industry', { ...form, kind: machine ? '农机调度' : ['供应','求购'][publishKind], workDate: machine ? form.workDate : null }, loginOptions(this))
       this.setData({ writing: false, keyword: '', kind: 0, inventory: machine ? false : this.data.inventory })
       wx.showToast({ title: machine ? '申请已提交' : '发布成功' })
       await this.load()

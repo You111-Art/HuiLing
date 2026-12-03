@@ -1,7 +1,10 @@
 // job-detail.js
 const http = require('../../../utils/request.js');
 
+const { loginDialog, requireLogin } = require('../../../utils/service-login')
+
 Page({
+  ...loginDialog,
   data: {
     loading: true,
     hasUserInfo: false,
@@ -60,7 +63,7 @@ Page({
       return;
     }
 
-    http.get('/recruitment/applications/my', { page: 0, size: 100 })
+    return http.get('/recruitment/applications/my', { page: 0, size: 100 })
       .then(response => {
         const list = this._extractList(response);
         const hasApplied = list.some(a => String(a.jobId) === String(jobId) &&
@@ -197,17 +200,11 @@ Page({
 
   // 投递简历
   applyJob() {
-    if (!this.data.hasUserInfo) {
-      wx.showModal({
-        title: '提示',
-        content: '请先登录后再投递简历',
-        confirmText: '去登录',
-        success: res => {
-          if (res.confirm) wx.navigateTo({ url: '/pages/profile/profile' });
-        }
-      });
-      return;
-    }
+    if (!requireLogin(this, async () => {
+      this.checkLoginStatus();
+      await this.checkApplicationStatus(this.data.jobId);
+      if (wx.getStorageSync('token')) this.applyJob();
+    })) return;
 
     if (this.data.hasApplied) {
       wx.showToast({ title: '您已投递过该职位', icon: 'none' });

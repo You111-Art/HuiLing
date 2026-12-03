@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS profile_page_settings (
+    id TINYINT PRIMARY KEY,
+    banner_image VARCHAR(500) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

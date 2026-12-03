@@ -1,5 +1,6 @@
 <view class="page">
   <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <button wx:elif="{{needsLogin}}" bindtap="load">登录查看咨询详情</button>
   <view wx:elif="{{error}}" class="empty"><view>{{error}}</view><button size="mini" bindtap="load">重新加载</button></view>
   <block wx:elif="{{record}}">
     <view class="status">{{record.status === 'REPLIED' ? '已回复' : '待回复'}}</view>
@@ -18,3 +19,4 @@
     </view>
   </block>
 </view>
+<phone-login wx:if="{{showLogin}}" bind:success="onLoginSuccess" bind:cancel="hideLoginModal" />

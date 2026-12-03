@@ -1,0 +1,5 @@
+<block wx:for="{{items}}" wx:key="index">
+  <text wx:if="{{item.type === 'text'}}" class="paragraph" selectable>{{item.value}}</text>
+  <image wx:elif="{{item.type === 'image'}}" class="picture" src="{{item.image}}" mode="widthFix"
+         data-path="items[{{index}}].image" data-src="{{item.image}}" binderror="onImageError" />
+</block>

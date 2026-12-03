@@ -9,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.JpaSort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
@@ -55,12 +56,17 @@ public class NewsController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) News.NewsStatus status,
             @RequestParam(required = false) Boolean important,
+            @RequestParam(defaultValue = "false") boolean pinnedFirst,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "publishTime") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir) {
         try {
             Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortBy);
+            if (pinnedFirst) {
+                sort = JpaSort.unsafe(Sort.Direction.DESC, "coalesce(n.important, false)")
+                        .and(sort).and(Sort.by(Sort.Order.desc("id")));
+            }
             Pageable pageable = PageRequest.of(page, size, sort);
             
             Page<News> news = newsService.getNews(keyword, category, status, important, pageable);
@@ -197,7 +203,7 @@ public class NewsController {
     /**
      * 获取新闻详情
      */
-    @GetMapping("/{id}")
+    @GetMapping("/{id:[0-9]+}")
     public ApiResponse<News> getNewsById(@PathVariable Long id) {
         try {
             News news = newsService.getNewsById(id)

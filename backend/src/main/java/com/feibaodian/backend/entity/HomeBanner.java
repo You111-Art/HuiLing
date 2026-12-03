@@ -21,6 +21,11 @@ public class HomeBanner {
     @Column(name = "title", nullable = false, length = 100)
     private String title;
 
+    @PrePersist
+    private void defaultTitle() {
+        if (title == null) title = "";
+    }
+
     @Column(name = "image", nullable = false, length = 500)
     private String image;
 
