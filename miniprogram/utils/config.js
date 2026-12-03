@@ -2,8 +2,8 @@
 // 开发版与 admin-web/.env.development 使用同一个本机后端。
 // 手机不能访问电脑的 localhost；电脑局域网 IP 变化时只需更新 deviceBaseURL。
 const development = {
-  simulatorBaseURL: 'http://localhost:8094/api',
-  deviceBaseURL: 'http://192.168.1.3:8094/api'
+  simulatorBaseURL: 'https://zhad.fbtohome.cn/api',
+  deviceBaseURL: 'https://zhad.fbtohome.cn/api'
 }
 const productionBaseURL = 'https://zhad.fbtohome.cn/api'
 

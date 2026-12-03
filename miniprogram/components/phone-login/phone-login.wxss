@@ -29,7 +29,6 @@
 .nickname-label { display: block; font-size: 22rpx; color: #8a97a8; margin-bottom: 8rpx; }
 .nickname-input { width: 100%; height: 46rpx; line-height: 46rpx; font-size: 28rpx; color: #25364b; }
 .nickname-placeholder { color: #a1adbb; }
-.login-method-hint { display: block; margin: 22rpx 0 0; font-size: 22rpx; line-height: 1.6; color: #8794a5; }
 .agreement-check-row { display: flex; align-items: flex-start; padding: 10rpx 0; margin: 22rpx 0 16rpx; }
 .agreement-checkbox { width: 30rpx; height: 30rpx; box-sizing: border-box; border: 2rpx solid #c6d1de; border-radius: 50%; background: #fff; margin: 3rpx 12rpx 0 0; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .agreement-checkbox.checked { background: var(--pine); border-color: var(--pine); }

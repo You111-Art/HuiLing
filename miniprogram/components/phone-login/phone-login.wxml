@@ -22,7 +22,6 @@
           <input class="nickname-input" type="nickname" placeholder="请输入昵称" placeholder-class="nickname-placeholder" value="{{nickName}}" bindinput="onNicknameInput" maxlength="20" disabled="{{logging}}" />
         </view>
       </view>
-      <text class="login-method-hint">授权微信绑定的手机号，快捷完成登录</text>
       <view class="agreement-check-row" bindtap="toggleAgreement">
         <view class="agreement-checkbox {{agreedToTerms ? 'checked' : ''}}">
           <text wx:if="{{agreedToTerms}}" class="check-mark">✓</text>
@@ -31,7 +30,7 @@
           <text>我已阅读并同意</text><text class="agreement-link" catchtap="showAgreement" data-type="user">《用户协议》</text><text>与</text><text class="agreement-link" catchtap="showAgreement" data-type="privacy">《隐私政策》</text>
         </view>
       </view>
-      <button class="login-btn" open-type="{{agreedToTerms ? 'getPhoneNumber' : ''}}" bindgetphonenumber="onGetPhoneNumber" disabled="{{logging || !agreedToTerms}}" loading="{{logging}}">{{logging ? '登录中…' : '微信手机号快捷登录'}}</button>
+      <button class="login-btn" open-type="{{agreedToTerms ? 'getPhoneNumber' : ''}}" bindgetphonenumber="onGetPhoneNumber" disabled="{{logging || !agreedToTerms}}" loading="{{logging}}">{{logging ? '登录中…' : '手机号快捷登录'}}</button>
       <text class="login-footer-note">手机号仅用于登录与账号验证</text>
     </view>
   </view>
