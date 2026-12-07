@@ -20,6 +20,9 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Value("${app.upload.image-dir:./images}")
     private String imageBaseDir;
+
+    @Value("${app.cors.allowed-origins}")
+    private String[] allowedOrigins;
     
     /**
      * 配置静态资源映射
@@ -51,7 +54,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOriginPatterns("*")
+                .allowedOrigins(allowedOrigins)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true)

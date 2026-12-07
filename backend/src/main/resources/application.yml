@@ -86,6 +86,12 @@ logging:
 
 # 应用自定义配置
 app:
+  cors:
+    # 管理后台网页的 Origin，多个来源用逗号分隔
+    allowed-origins: >-
+      http://8.137.158.207:2031,
+      http://localhost:5173, http://localhost:5174,
+      http://127.0.0.1:5173, http://127.0.0.1:5174
   upload:
     resume-dir: ./uploads/resumes
     image-dir: ./images

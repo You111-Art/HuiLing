@@ -8,20 +8,26 @@
              value="{{searchKeyword}}" bindinput="onSearch" confirm-type="search" />
     </view>
   </view>
-  <scroll-view class="category-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
-    <view class="category-list">
-      <view class="category-item {{currentCategory === item.source ? 'active' : ''}}"
-            wx:for="{{categories}}" wx:key="source" data-source="{{item.source}}" bindtap="onCategoryTap">{{item.label}}</view>
-    </view>
-  </scroll-view>
+  <view class="category-bar">
+    <view class="category-item category-all {{currentCategory === '' ? 'active' : ''}}"
+          data-source="" bindtap="onCategoryTap">{{categories[0].label}}</view>
+    <scroll-view class="category-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
+      <view class="category-list">
+        <block wx:for="{{categories}}" wx:key="source">
+          <view wx:if="{{item.source}}" class="category-item {{currentCategory === item.source ? 'active' : ''}}"
+                data-source="{{item.source}}" bindtap="onCategoryTap">{{item.label}}</view>
+        </block>
+      </view>
+    </scroll-view>
+  </view>
   <scroll-view class="scroll-container" scroll-y="true" enhanced="true" show-scrollbar="false" bindscrolltolower="onLoadMore">
     <view class="news-list" wx:if="{{newsList.length}}">
       <view class="news-card" wx:for="{{newsList}}" wx:key="id"
             bindtap="onNewsTap" data-id="{{item.id}}">
         <view class="news-text">
-          <view class="news-labels" wx:if="{{item.isTop || item.category}}">
+          <view class="news-labels" wx:if="{{item.isTop || (!currentCategory && item.category)}}">
             <text wx:if="{{item.isTop}}" class="top-badge">置顶</text>
-            <text wx:if="{{item.category}}" class="category-name">{{item.category}}</text>
+            <text wx:if="{{!currentCategory && item.category}}" class="category-name">{{item.category}}</text>
           </view>
           <text class="news-title">{{item.title}}</text>
           <text wx:if="{{item.summary}}" class="news-summary">{{item.summary}}</text>
