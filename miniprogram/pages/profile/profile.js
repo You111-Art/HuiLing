@@ -216,7 +216,7 @@ Component({
         title: '智慧安定 · 让生活更便捷，让服务更贴心',
         path: '/pages/index/index',
         // 使用公共图片，避免默认截图包含个人中心的昵称、头像或手机号。
-        imageUrl: '/images/share.png'
+        imageUrl: '/images/fenghuilin-share.png'
       }
     },
 
